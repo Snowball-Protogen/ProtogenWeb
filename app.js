@@ -41,275 +41,229 @@ function safeOn(id, event, callback) {
 
 
 /* =========================================================
-   PAGES
+   AUTO-SIZE LED / PNG PREVIEWS
    ========================================================= */
 
-const pageInfo = {
+function installPreviewSizing() {
 
-    home: [
-        "Protogen Control",
-        "Connect your Protogen to begin"
-    ],
-
-    faces: [
-        "Face Library",
-        "Browse your saved faces"
-    ],
-
-    control: [
-        "Control Panel",
-        "Control your connected Protogen"
-    ],
-
-    manual: [
-        "Manual Select",
-        "Choose a face manually"
-    ],
-
-    camera: [
-        "Camera Expressions",
-        "Expression detection"
-    ],
-
-    upload: [
-        "Upload Project",
-        "Upload faces.json to the cloud"
-    ]
-
-};
-
-
-function showPage(page) {
-
-    document
-        .querySelectorAll(".page")
-        .forEach(element => {
-
-            element.classList.remove(
-                "active"
-            );
-
-        });
-
-
-    const target =
-        $(`page-${page}`);
-
-
-    if (!target) {
-        console.warn(
-            "Page missing:",
-            page
-        );
-
+    if (document.getElementById("protogen-preview-sizing")) {
         return;
     }
 
+    const style = document.createElement("style");
 
-    target.classList.add(
-        "active"
-    );
+    style.id = "protogen-preview-sizing";
+
+    style.textContent = `
+        .face-preview,
+        .face-card,
+        .led-preview,
+        .preview,
+        .asset-preview {
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            overflow: hidden;
+
+            box-sizing: border-box;
+        }
+
+        .face-preview img,
+        .face-card img,
+        .led-preview img,
+        .preview img,
+        .asset-preview img {
+
+            display: block;
+
+            max-width: 100%;
+            max-height: 100%;
+
+            width: 100%;
+            height: 100%;
+
+            aspect-ratio: 64 / 32;
+
+            object-fit: contain;
+
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+
+            margin: auto;
+        }
+
+        .protogen-led-preview {
+
+            width: 100%;
+            aspect-ratio: 64 / 32;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            overflow: hidden;
+
+            background: #050505;
+        }
+
+        .protogen-led-preview img {
+
+            width: 100%;
+            height: 100%;
+
+            object-fit: contain;
+
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+    `;
+
+    document.head.appendChild(style);
+}
 
 
-    document
-        .querySelectorAll(".nav-button")
-        .forEach(button => {
+/* =========================================================
+   SIZE ONE IMAGE
+   ========================================================= */
 
-            button.classList.toggle(
-                "active",
-                button.dataset.page === page
-            );
+function sizeProtogenImage(img) {
 
-        });
-
-
-    if (pageInfo[page]) {
-
-        $("pageTitle").textContent =
-            pageInfo[page][0];
-
-        $("pageSubtitle").textContent =
-            pageInfo[page][1];
-
+    if (!img) {
+        return;
     }
+
+    img.style.maxWidth = "100%";
+    img.style.maxHeight = "100%";
+
+    img.style.width = "100%";
+    img.style.height = "100%";
+
+    img.style.aspectRatio = "64 / 32";
+
+    img.style.objectFit = "contain";
+
+    img.style.imageRendering = "pixelated";
+
+    img.style.display = "block";
+}
+
+
+/* =========================================================
+   SIZE ALL IMAGES
+   ========================================================= */
+
+function resizeAllProtogenImages() {
+
+    document.querySelectorAll("img").forEach(
+        img => sizeProtogenImage(img)
+    );
 
 }
 
 
 /* =========================================================
-   NAVIGATION
+   WATCH FOR NEW IMAGES
    ========================================================= */
 
-document.addEventListener(
-    "click",
-    event => {
+function watchProtogenImages() {
 
-        const button =
-            event.target.closest(
-                "[data-page]"
-            );
+    if (window.protogenImageObserver) {
+        return;
+    }
 
+    window.protogenImageObserver =
+        new MutationObserver(
+            function () {
 
-        if (!button)
-            return;
+                resizeAllProtogenImages();
 
-
-        if (
-            button.classList.contains(
-                "connected-only"
-            ) &&
-            !connected
-        ) {
-
-            showPage("home");
-
-            return;
-
-        }
-
-
-        showPage(
-            button.dataset.page
+            }
         );
 
-    }
-);
+    window.protogenImageObserver.observe(
+        document.body,
+        {
+            childList: true,
+            subtree: true
+        }
+    );
+
+}
 
 
 /* =========================================================
-   CONNECTION UI
+   INITIALIZE PREVIEW SIZING
    ========================================================= */
 
-function setConnectionState(
-    state,
-    name = "Protogen"
-) {
+function initPreviewSizing() {
 
-    connected =
-        state === "connected";
+    installPreviewSizing();
 
+    resizeAllProtogenImages();
 
-    const connectionIcon =
-        $("connectionIcon");
+    watchProtogenImages();
 
-    const connectionText =
-        $("connectionText");
+    window.addEventListener(
+        "resize",
+        resizeAllProtogenImages
+    );
 
-    const topDot =
-        $("topStatusDot");
-
-    const topText =
-        $("topStatusText");
-
-    const deviceName =
-        $("deviceName");
-
-    const welcomeName =
-        $("welcomeDeviceName");
-
-    const disconnected =
-        $("homeDisconnected");
-
-    const connectedHome =
-        $("homeConnected");
+}
 
 
-    if (state === "connected") {
+/* =========================================================
+   LOAD FACES.JSON
+   ========================================================= */
 
-        if (connectionIcon)
-            connectionIcon.src =
-                "connected.png";
+async function loadFaces() {
 
-        if (connectionText)
-            connectionText.textContent =
-                "Connected";
+    try {
 
-        if (topDot)
-            topDot.className =
-                "status-dot green";
+        const response =
+            await fetch(
+                "faces.json",
+                {
+                    cache: "no-store"
+                }
+            );
 
-        if (topText)
-            topText.textContent =
-                "Connected";
+        if (!response.ok) {
+            throw new Error(
+                "Could not load faces.json"
+            );
+        }
 
-        if (deviceName)
-            deviceName.textContent =
-                name;
+        const data =
+            await response.json();
 
-        if (welcomeName)
-            welcomeName.textContent =
-                name;
+        if (Array.isArray(data)) {
 
-        disconnected?.classList.add(
-            "hidden"
+            faces = data;
+
+        } else if (Array.isArray(data.faces)) {
+
+            faces = data.faces;
+
+        } else {
+
+            faces = [];
+
+        }
+
+        console.log(
+            "Loaded faces:",
+            faces.length
         );
 
-        connectedHome?.classList.remove(
-            "hidden"
-        );
+        renderFaces();
 
-    }
+    } catch (error) {
 
-    else if (state === "viewing") {
-
-        if (connectionIcon)
-            connectionIcon.src =
-                "disconnected.png";
-
-        if (connectionText)
-            connectionText.textContent =
-                "Viewing mode";
-
-        if (topDot)
-            topDot.className =
-                "status-dot orange";
-
-        if (topText)
-            topText.textContent =
-                "Viewing mode";
-
-        if (deviceName)
-            deviceName.textContent =
-                "No Protogen";
-
-        disconnected?.classList.remove(
-            "hidden"
-        );
-
-        connectedHome?.classList.add(
-            "hidden"
-        );
-
-    }
-
-    else {
-
-        if (connectionIcon)
-            connectionIcon.src =
-                "disconnected.png";
-
-        if (connectionText)
-            connectionText.textContent =
-                "Not connected";
-
-        if (topDot)
-            topDot.className =
-                "status-dot red";
-
-        if (topText)
-            topText.textContent =
-                "Not connected";
-
-        if (deviceName)
-            deviceName.textContent =
-                "No Protogen";
-
-        disconnected?.classList.remove(
-            "hidden"
-        );
-
-        connectedHome?.classList.add(
-            "hidden"
+        console.error(
+            "Failed to load faces.json:",
+            error
         );
 
     }
@@ -321,444 +275,929 @@ function setConnectionState(
    FACE NAME
    ========================================================= */
 
-function faceName(face) {
+function getFaceName(face) {
 
-    if (!face)
+    if (!face) {
         return "Unknown";
+    }
 
     return (
         face.name ||
-        face.Name ||
         face.id ||
-        "Unnamed Face"
+        face.face ||
+        "Unnamed"
     );
 
 }
 
 
 /* =========================================================
-   GET FACE PIXELS
+   FACE DATA
    ========================================================= */
 
-function getPixels(face) {
+function getFaceData(face) {
 
-    if (!face)
+    if (!face) {
         return null;
-
-
-    if (
-        Array.isArray(face.pixels)
-    )
-        return face.pixels;
-
-
-    if (
-        Array.isArray(face.leds)
-    )
-        return face.leds;
-
-
-    if (
-        Array.isArray(face.matrix)
-    )
-        return face.matrix;
-
-
-    if (
-        Array.isArray(face.data)
-    )
-        return face.data;
-
-
-    /*
-       Support the editor format:
-
-       face
-       -> animations
-       -> Idle
-       -> frames
-       -> frame
-    */
-
-    if (
-        face.animations &&
-        typeof face.animations === "object"
-    ) {
-
-        const firstAnimation =
-            Object.values(
-                face.animations
-            )[0];
-
-
-        if (
-            firstAnimation &&
-            Array.isArray(
-                firstAnimation.frames
-            )
-        ) {
-
-            return firstAnimation.frames[0];
-
-        }
-
     }
 
-
-    return null;
+    return (
+        face.data ||
+        face.leds ||
+        face.pixels ||
+        face.matrix ||
+        face.image ||
+        null
+    );
 
 }
 
 
 /* =========================================================
-   PROCESS JSON
+   CREATE LED PREVIEW
    ========================================================= */
 
-function processFaceData(data) {
+function createLedPreview(face) {
 
-    if (!data) {
+    const wrapper =
+        document.createElement("div");
 
-        faces = [];
+    wrapper.className =
+        "protogen-led-preview";
 
-        renderAllFaces();
+    const data =
+        getFaceData(face);
+
+    /*
+       If the face contains an image URL,
+       show it directly.
+    */
+
+    if (
+        typeof data === "string" &&
+        (
+            data.startsWith("data:image") ||
+            data.endsWith(".png") ||
+            data.endsWith(".jpg") ||
+            data.endsWith(".jpeg") ||
+            data.endsWith(".webp")
+        )
+    ) {
+
+        const img =
+            document.createElement("img");
+
+        img.src = data;
+
+        img.alt =
+            getFaceName(face);
+
+        sizeProtogenImage(img);
+
+        wrapper.appendChild(img);
+
+        return wrapper;
+
+    }
+
+
+    /*
+       If the JSON contains a 2D pixel matrix,
+       draw it onto a canvas.
+    */
+
+    if (Array.isArray(data)) {
+
+        const canvas =
+            document.createElement("canvas");
+
+        canvas.width = 64;
+        canvas.height = 32;
+
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+
+        canvas.style.objectFit = "contain";
+
+        canvas.style.imageRendering =
+            "pixelated";
+
+        const ctx =
+            canvas.getContext("2d");
+
+        ctx.clearRect(
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+        const rows =
+            data.length;
+
+        const cols =
+            Array.isArray(data[0])
+                ? data[0].length
+                : 0;
+
+        if (rows > 0 && cols > 0) {
+
+            const scaleX =
+                canvas.width / cols;
+
+            const scaleY =
+                canvas.height / rows;
+
+            for (
+                let y = 0;
+                y < rows;
+                y++
+            ) {
+
+                for (
+                    let x = 0;
+                    x < cols;
+                    x++
+                ) {
+
+                    const pixel =
+                        data[y][x];
+
+                    if (!pixel) {
+                        continue;
+                    }
+
+                    let color =
+                        "#ffffff";
+
+                    if (
+                        typeof pixel ===
+                        "string"
+                    ) {
+
+                        color = pixel;
+
+                    } else if (
+                        Array.isArray(pixel)
+                    ) {
+
+                        if (
+                            pixel.length >= 3
+                        ) {
+
+                            color =
+                                `rgb(
+                                    ${pixel[0]},
+                                    ${pixel[1]},
+                                    ${pixel[2]}
+                                )`;
+
+                        }
+
+                    }
+
+                    ctx.fillStyle =
+                        color;
+
+                    ctx.fillRect(
+                        Math.floor(
+                            x * scaleX
+                        ),
+                        Math.floor(
+                            y * scaleY
+                        ),
+                        Math.ceil(
+                            scaleX
+                        ),
+                        Math.ceil(
+                            scaleY
+                        )
+                    );
+
+                }
+
+            }
+
+        }
+
+        wrapper.appendChild(canvas);
+
+        return wrapper;
+
+    }
+
+
+    /*
+       Empty preview if no visual data
+       exists in the JSON.
+    */
+
+    const empty =
+        document.createElement("div");
+
+    empty.textContent =
+        getFaceName(face);
+
+    empty.style.display =
+        "flex";
+
+    empty.style.alignItems =
+        "center";
+
+    empty.style.justifyContent =
+        "center";
+
+    empty.style.width =
+        "100%";
+
+    empty.style.height =
+        "100%";
+
+    wrapper.appendChild(empty);
+
+    return wrapper;
+
+}
+
+
+/* =========================================================
+   RENDER FACE LIST
+   ========================================================= */
+
+function renderFaces() {
+
+    const container =
+        $("faces");
+
+    if (!container) {
+        console.warn(
+            "No #faces element found."
+        );
+        return;
+    }
+
+    container.innerHTML = "";
+
+    faces.forEach(
+        function (face, index) {
+
+            const card =
+                document.createElement("div");
+
+            card.className =
+                "face-card";
+
+            card.dataset.index =
+                index;
+
+
+            const preview =
+                createLedPreview(face);
+
+            preview.classList.add(
+                "face-preview"
+            );
+
+
+            const name =
+                document.createElement("div");
+
+            name.className =
+                "face-name";
+
+            name.textContent =
+                getFaceName(face);
+
+
+            card.appendChild(
+                preview
+            );
+
+            card.appendChild(
+                name
+            );
+
+
+            card.addEventListener(
+                "click",
+                function () {
+
+                    selectFace(index);
+
+                }
+            );
+
+
+            container.appendChild(
+                card
+            );
+
+        }
+    );
+
+    resizeAllProtogenImages();
+
+}
+
+
+/* =========================================================
+   SELECT FACE
+   ========================================================= */
+
+function selectFace(index) {
+
+    if (
+        index < 0 ||
+        index >= faces.length
+    ) {
+        return;
+    }
+
+    currentFace =
+        faces[index];
+
+    console.log(
+        "Selected face:",
+        getFaceName(currentFace)
+    );
+
+    document
+        .querySelectorAll(
+            ".face-card"
+        )
+        .forEach(
+            card => {
+
+                card.classList.remove(
+                    "selected"
+                );
+
+            }
+        );
+
+    const selected =
+        document.querySelector(
+            `.face-card[data-index="${index}"]`
+        );
+
+    if (selected) {
+
+        selected.classList.add(
+            "selected"
+        );
+
+    }
+
+    updateCurrentFaceDisplay();
+
+    if (connected) {
+
+        sendFaceToProtogen(
+            currentFace
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   CURRENT FACE DISPLAY
+   ========================================================= */
+
+function updateCurrentFaceDisplay() {
+
+    const name =
+        $("current-face-name");
+
+    if (name) {
+
+        name.textContent =
+            currentFace
+                ? getFaceName(currentFace)
+                : "None";
+
+    }
+
+
+    const preview =
+        $("current-face-preview");
+
+    if (!preview) {
+        return;
+    }
+
+    preview.innerHTML = "";
+
+    if (!currentFace) {
+        return;
+    }
+
+    preview.appendChild(
+        createLedPreview(
+            currentFace
+        )
+    );
+
+    resizeAllProtogenImages();
+
+}
+
+
+/* =========================================================
+   SEND FACE TO PROTOGEN
+   ========================================================= */
+
+function sendFaceToProtogen(face) {
+
+    if (!face) {
+        return;
+    }
+
+    /*
+       Bluetooth / ESP32 sending can be connected
+       here later.
+
+       The website still works in viewing mode
+       without an ESP32.
+    */
+
+    console.log(
+        "Sending face:",
+        getFaceName(face)
+    );
+
+}
+
+
+/* =========================================================
+   CONNECTION STATUS
+   ========================================================= */
+
+function setConnectionStatus(
+    state,
+    text
+) {
+
+    const dot =
+        $("connection-dot");
+
+    const label =
+        $("connection-status");
+
+    if (dot) {
+
+        dot.classList.remove(
+            "red",
+            "orange",
+            "green"
+        );
+
+        if (state === "connected") {
+
+            dot.classList.add(
+                "green"
+            );
+
+        } else if (
+            state === "viewing"
+        ) {
+
+            dot.classList.add(
+                "orange"
+            );
+
+        } else {
+
+            dot.classList.add(
+                "red"
+            );
+
+        }
+
+    }
+
+    if (label) {
+
+        label.textContent =
+            text ||
+            (
+                state === "connected"
+                    ? "Connected"
+                    : state === "viewing"
+                        ? "Viewing mode"
+                        : "Not connected"
+            );
+
+    }
+
+}
+
+
+/* =========================================================
+   VIEWING MODE
+   ========================================================= */
+
+function enterViewingMode() {
+
+    connected = false;
+
+    currentMode =
+        "viewing";
+
+    setConnectionStatus(
+        "viewing",
+        "Viewing mode"
+    );
+
+}
+
+
+/* =========================================================
+   DISCONNECTED
+   ========================================================= */
+
+function setDisconnected() {
+
+    connected = false;
+
+    currentMode =
+        "camera";
+
+    setConnectionStatus(
+        "disconnected",
+        "Not connected"
+    );
+
+}
+
+
+/* =========================================================
+   CONNECTED
+   ========================================================= */
+
+function setConnected() {
+
+    connected = true;
+
+    currentMode =
+        "camera";
+
+    setConnectionStatus(
+        "connected",
+        "Connected"
+    );
+
+}
+
+
+/* =========================================================
+   MODE SELECTION
+   ========================================================= */
+
+function setMode(mode) {
+
+    currentMode =
+        mode;
+
+    document
+        .querySelectorAll(
+            "[data-mode]"
+        )
+        .forEach(
+            element => {
+
+                element.classList.toggle(
+                    "active",
+                    element.dataset.mode ===
+                    mode
+                );
+
+            }
+        );
+
+    console.log(
+        "Mode:",
+        mode
+    );
+
+}
+
+
+/* =========================================================
+   FILE INPUT
+   ========================================================= */
+
+function setupFileInput() {
+
+    const input =
+        $("file-input");
+
+    if (!input) {
+        return;
+    }
+
+    safeOn(
+        "file-input",
+        "change",
+        function (event) {
+
+            const files =
+                event.target.files;
+
+            if (
+                !files ||
+                files.length === 0
+            ) {
+
+                selectedFile =
+                    null;
+
+                return;
+
+            }
+
+            selectedFile =
+                files[0];
+
+            console.log(
+                "Selected file:",
+                selectedFile.name
+            );
+
+        }
+    );
+
+}
+
+
+/* =========================================================
+   PNG PREVIEW FROM FILE
+   ========================================================= */
+
+function previewSelectedPNG(
+    file,
+    imageElement
+) {
+
+    if (
+        !file ||
+        !imageElement
+    ) {
+        return;
+    }
+
+    if (
+        !file.type.startsWith(
+            "image/"
+        )
+    ) {
 
         return;
 
     }
 
+    const reader =
+        new FileReader();
 
-    /*
-       Standard format:
+    reader.onload =
+        function () {
 
-       {
-         "faces": {
-           "Idle": {...},
-           "Happy": {...}
-         }
-       }
-    */
+            imageElement.src =
+                reader.result;
 
-    if (
-        data.faces &&
-        !Array.isArray(data.faces) &&
-        typeof data.faces === "object"
-    ) {
-
-        faces =
-            Object.entries(
-                data.faces
-            ).map(
-                ([name, value]) => {
-
-                    return {
-                        name,
-                        ...(value || {})
-                    };
-
-                }
+            sizeProtogenImage(
+                imageElement
             );
 
-    }
+        };
 
-    else if (
-        Array.isArray(data.faces)
-    ) {
-
-        faces =
-            data.faces;
-
-    }
-
-    else if (
-        Array.isArray(data)
-    ) {
-
-        faces =
-            data;
-
-    }
-
-    else {
-
-        faces =
-            Object.entries(data)
-                .filter(
-                    ([, value]) =>
-                        value &&
-                        typeof value === "object"
-                )
-                .map(
-                    ([name, value]) => {
-
-                        return {
-                            name,
-                            ...(value || {})
-                        };
-
-                    }
-                );
-
-    }
-
-
-    faces =
-        faces.map(
-            (face, index) => {
-
-                return {
-
-                    ...face,
-
-                    name:
-                        faceName(face) ||
-                        `Face ${index + 1}`
-
-                };
-
-            }
-        );
-
-
-    console.log(
-        `Loaded ${faces.length} faces`
+    reader.readAsDataURL(
+        file
     );
-
-
-    renderAllFaces();
-
-
-    if (faces.length > 0) {
-
-        const idle =
-            faces.find(
-                face =>
-                    faceName(face)
-                        .toLowerCase() ===
-                    "idle"
-            );
-
-
-        setCurrentFace(
-            idle || faces[0]
-        );
-
-    }
 
 }
 
 
 /* =========================================================
-   LOCAL faces.json
+   DRAG & DROP
    ========================================================= */
 
-async function loadLocalFaces() {
+function setupDragDrop() {
 
-    try {
+    const area =
+        $("upload-area");
 
-        const response =
-            await fetch(
-                "faces.json?cache=" +
-                Date.now()
+    if (!area) {
+        return;
+    }
+
+    area.addEventListener(
+        "dragover",
+        function (event) {
+
+            event.preventDefault();
+
+            area.classList.add(
+                "dragging"
             );
 
+        }
+    );
 
-        if (!response.ok)
-            throw new Error(
-                `HTTP ${response.status}`
+    area.addEventListener(
+        "dragleave",
+        function () {
+
+            area.classList.remove(
+                "dragging"
             );
 
+        }
+    );
 
-        const data =
-            await response.json();
+    area.addEventListener(
+        "drop",
+        function (event) {
+
+            event.preventDefault();
+
+            area.classList.remove(
+                "dragging"
+            );
+
+            const dropped =
+                event.dataTransfer.files;
+
+            if (
+                !dropped ||
+                dropped.length === 0
+            ) {
+                return;
+            }
+
+            selectedFile =
+                dropped[0];
+
+            console.log(
+                "Dropped:",
+                selectedFile.name
+            );
+
+        }
+    );
+
+}
 
 
-        processFaceData(
-            data
-        );
+/* =========================================================
+   BUTTON SETUP
+   ========================================================= */
 
+function setupButtons() {
+
+    safeOn(
+        "view-faces",
+        "click",
+        function () {
+
+            enterViewingMode();
+
+            const facesSection =
+                $("faces-section");
+
+            if (facesSection) {
+
+                facesSection.style.display =
+                    "block";
+
+            }
+
+        }
+    );
+
+
+    safeOn(
+        "connect-button",
+        "click",
+        function () {
+
+            /*
+               Temporary browser-side connection state.
+
+               Replace with the actual ESP32 Bluetooth
+               connection once the hardware is ready.
+            */
+
+            setConnected();
+
+        }
+    );
+
+
+    safeOn(
+        "disconnect-button",
+        "click",
+        function () {
+
+            setDisconnected();
+
+        }
+    );
+
+
+    safeOn(
+        "camera-mode",
+        "click",
+        function () {
+
+            setMode(
+                "camera"
+            );
+
+        }
+    );
+
+
+    safeOn(
+        "manual-mode",
+        "click",
+        function () {
+
+            setMode(
+                "manual"
+            );
+
+        }
+    );
+
+
+    safeOn(
+        "upload-button",
+        "click",
+        function () {
+
+            openUploadPanel();
+
+        }
+    );
+
+}
+
+
+/* =========================================================
+   UPLOAD PANEL
+   ========================================================= */
+
+function openUploadPanel() {
+
+    const panel =
+        $("upload-panel");
+
+    if (!panel) {
+        return;
+    }
+
+    panel.style.display =
+        "block";
+
+}
+
+
+/* =========================================================
+   UPLOAD PIN
+   ========================================================= */
+
+function checkUploadPin() {
+
+    const pinInput =
+        $("upload-pin");
+
+    if (!pinInput) {
+        return false;
+    }
+
+    const pin =
+        pinInput.value.trim();
+
+    if (pin === "1010") {
+
+        const uploadArea =
+            $("upload-area");
+
+        if (uploadArea) {
+
+            uploadArea.style.display =
+                "block";
+
+        }
 
         return true;
 
     }
 
-    catch (error) {
-
-        console.warn(
-            "No local faces.json:",
-            error.message
-        );
-
-        return false;
-
-    }
-
-}
-
-
-/* =========================================================
-   SUPABASE
-   ========================================================= */
-
-function getSupabaseConfig() {
-
-    /*
-       Supports BOTH:
-
-       const SUPABASE_URL = "...";
-       const SUPABASE_ANON_KEY = "...";
-
-       and:
-
-       window.SUPABASE_URL = "...";
-       window.SUPABASE_ANON_KEY = "...";
-    */
-
-    const url =
-        window.SUPABASE_URL ||
-        (
-            typeof SUPABASE_URL !==
-            "undefined"
-                ? SUPABASE_URL
-                : ""
-        );
-
-
-    const key =
-        window.SUPABASE_ANON_KEY ||
-        (
-            typeof SUPABASE_ANON_KEY !==
-            "undefined"
-                ? SUPABASE_ANON_KEY
-                : ""
-        );
-
-
-    return {
-        url,
-        key
-    };
-
-}
-
-
-/* =========================================================
-   SUPABASE REQUEST
-   ========================================================= */
-
-async function supabaseRequest(
-    path,
-    options = {}
-) {
-
-    const {
-        url,
-        key
-    } =
-        getSupabaseConfig();
-
-
-    if (!url)
-        throw new Error(
-            "SUPABASE_URL is not defined"
-        );
-
-
-    if (!key)
-        throw new Error(
-            "SUPABASE_ANON_KEY is not defined"
-        );
-
-
-    const response =
-        await fetch(
-            url +
-            "/rest/v1/" +
-            path,
-            {
-
-                ...options,
-
-                headers: {
-
-                    "apikey":
-                        key,
-
-                    "Authorization":
-                        "Bearer " + key,
-
-                    "Content-Type":
-                        "application/json",
-
-                    ...(options.headers || {})
-
-                }
-
-            }
-        );
-
-
-    const text =
-        await response.text();
-
-
-    if (!response.ok) {
-
-        let message =
-            text;
-
-
-        try {
-
-            const json =
-                JSON.parse(text);
-
-            message =
-                json.message ||
-                json.error ||
-                text;
-
-        }
-
-        catch {
-
-        }
-
-
-        throw new Error(
-            message ||
-            `Supabase HTTP ${response.status}`
-        );
-
-    }
-
-
-    if (!text)
-        return null;
-
-
-    return JSON.parse(text);
-
-}
-
-
-/* =========================================================
-   CLOUD LOAD
-   ========================================================= */
-
-async function loadCloudFaces() {
-
-    /*
-       IMPORTANT:
-
-       This is intentionally disabled until
-       your actual Supabase table name is confirmed.
-
-       Otherwise the website can produce:
-       "Could not find the table in the schema cache."
-    */
-
-    console.log(
-        "Cloud loading waiting for Supabase table configuration."
+    alert(
+        "Incorrect passcode."
     );
 
     return false;
@@ -767,1009 +1206,209 @@ async function loadCloudFaces() {
 
 
 /* =========================================================
-   LOAD FACES
+   ENTER KEY FOR PIN
    ========================================================= */
 
-async function loadFaces() {
+function setupPin() {
 
-    const loaded =
-        await loadLocalFaces();
+    safeOn(
+        "upload-pin",
+        "keydown",
+        function (event) {
+
+            if (
+                event.key ===
+                "Enter"
+            ) {
+
+                checkUploadPin();
+
+            }
+
+        }
+    );
 
 
-    if (loaded)
-        return;
+    safeOn(
+        "pin-submit",
+        "click",
+        function () {
 
+            checkUploadPin();
 
-    await loadCloudFaces();
+        }
+    );
 
 }
 
 
 /* =========================================================
-   LED PREVIEW
+   PROTOGEN NAME
    ========================================================= */
 
-function makeLedPreview(face) {
+function setupProtogenName() {
 
-    const wrapper =
-        document.createElement(
-            "div"
-        );
+    const input =
+        $("protogen-name");
 
-
-    const pixels =
-        getPixels(face);
-
-
-    if (!pixels) {
-
-        wrapper.innerHTML = `
-            <span style="
-                color:#66707c;
-                font-size:11px;
-            ">
-                LED preview unavailable
-            </span>
-        `;
-
-        return wrapper;
-
+    if (!input) {
+        return;
     }
 
+    input.addEventListener(
+        "input",
+        function () {
 
-    let rows = [];
+            const name =
+                input.value.trim();
 
-
-    let width =
-        Number(face.width) ||
-        Number(face.cols) ||
-        64;
-
-
-    let height =
-        Number(face.height) ||
-        Number(face.rows) ||
-        32;
-
-
-    /*
-       RGB frame:
-
-       [
-         [[255,255,255], ...],
-         ...
-       ]
-    */
-
-
-    if (
-        Array.isArray(pixels) &&
-        Array.isArray(pixels[0])
-    ) {
-
-        /*
-           2D matrix
-        */
-
-        rows =
-            pixels;
-
-        height =
-            rows.length;
-
-        width =
-            Math.max(
-                ...rows.map(
-                    row =>
-                        Array.isArray(row)
-                            ? row.length
-                            : 0
-                )
-            );
-
-    }
-
-    else {
-
-        /*
-           Flat array
-        */
-
-        for (
-            let y = 0;
-            y < height;
-            y++
-        ) {
-
-            rows.push(
-                pixels.slice(
-                    y * width,
-                    (y + 1) * width
-                )
+            localStorage.setItem(
+                "protogenName",
+                name
             );
 
         }
+    );
+
+
+    const saved =
+        localStorage.getItem(
+            "protogenName"
+        );
+
+    if (saved) {
+
+        input.value =
+            saved;
 
     }
 
-
-    const matrix =
-        document.createElement(
-            "div"
-        );
+}
 
 
-    matrix.className =
-        "led-matrix";
+/* =========================================================
+   LOAD SAVED PROTOGEN NAME
+   ========================================================= */
+
+function getProtogenName() {
+
+    return (
+        localStorage.getItem(
+            "protogenName"
+        ) ||
+        "My Protogen"
+    );
+
+}
 
 
-    matrix.style.gridTemplateColumns =
-        `repeat(${width}, 1fr)`;
+/* =========================================================
+   CONNECTION NAME DISPLAY
+   ========================================================= */
+
+function updateProtogenNameDisplay() {
+
+    const element =
+        $("connected-protogen-name");
+
+    if (!element) {
+        return;
+    }
+
+    element.textContent =
+        getProtogenName();
+
+}
 
 
-    /*
-       Don't render an enormous 64x32
-       preview at full size.
-    */
+/* =========================================================
+   KEYBOARD SHORTCUTS
+   ========================================================= */
 
-    const scale =
-        Math.min(
-            4,
-            360 / width
-        );
+function setupKeyboard() {
 
-
-    const pixelSize =
-        Math.max(
-            2,
-            Math.floor(scale)
-        );
-
-
-    for (
-        let y = 0;
-        y < height;
-        y++
-    ) {
-
-        for (
-            let x = 0;
-            x < width;
-            x++
-        ) {
-
-            const pixel =
-                document.createElement(
-                    "div"
-                );
-
-
-            pixel.className =
-                "led-pixel";
-
-
-            pixel.style.width =
-                pixelSize + "px";
-
-
-            pixel.style.height =
-                pixelSize + "px";
-
-
-            const value =
-                rows[y]?.[x];
-
-
-            let brightness = 0;
-
+    document.addEventListener(
+        "keydown",
+        function (event) {
 
             if (
-                Array.isArray(value)
+                event.key ===
+                "Escape"
             ) {
 
-                const r =
-                    Number(value[0]) || 0;
+                const panel =
+                    $("upload-panel");
 
-                const g =
-                    Number(value[1]) || 0;
+                if (panel) {
 
-                const b =
-                    Number(value[2]) || 0;
-
-
-                brightness =
-                    r + g + b;
-
-            }
-
-            else if (
-                value === true ||
-                value === 1 ||
-                value === "1"
-            ) {
-
-                brightness =
-                    255;
-
-            }
-
-
-            if (brightness > 0) {
-
-                pixel.classList.add(
-                    "on"
-                );
-
-
-                if (
-                    Array.isArray(value)
-                ) {
-
-                    const r =
-                        Number(value[0]) || 0;
-
-                    const g =
-                        Number(value[1]) || 0;
-
-                    const b =
-                        Number(value[2]) || 0;
-
-
-                    pixel.style.background =
-                        `rgb(${r},${g},${b})`;
-
-
-                    pixel.style.boxShadow =
-                        `0 0 5px rgb(${r},${g},${b})`;
+                    panel.style.display =
+                        "none";
 
                 }
 
             }
 
-
-            matrix.appendChild(
-                pixel
-            );
-
-        }
-
-    }
-
-
-    wrapper.appendChild(
-        matrix
-    );
-
-
-    return wrapper;
-
-}
-
-
-/* =========================================================
-   FACE CARD
-   ========================================================= */
-
-function createFaceCard(face, manual = false) {
-
-    const card =
-        document.createElement(
-            "div"
-        );
-
-
-    card.className =
-        "face-card";
-
-
-    const preview =
-        document.createElement(
-            "div"
-        );
-
-
-    preview.className =
-        "face-card-preview";
-
-
-    preview.appendChild(
-        makeLedPreview(face)
-    );
-
-
-    card.appendChild(
-        preview
-    );
-
-
-    const name =
-        document.createElement(
-            "div"
-        );
-
-
-    name.className =
-        "face-card-name";
-
-
-    name.textContent =
-        faceName(face);
-
-
-    card.appendChild(
-        name
-    );
-
-
-    if (face.description) {
-
-        const description =
-            document.createElement(
-                "div"
-            );
-
-
-        description.className =
-            "face-card-description";
-
-
-        description.textContent =
-            face.description;
-
-
-        card.appendChild(
-            description
-        );
-
-    }
-
-
-    card.addEventListener(
-        "click",
-        () => {
-
-            if (manual) {
-
-                setCurrentFace(
-                    face
-                );
-
-                sendFaceToProtogen(
-                    face
-                );
-
-            }
-
-            else {
-
-                openFaceModal(
-                    face
-                );
-
-            }
-
-        }
-    );
-
-
-    return card;
-
-}
-
-
-/* =========================================================
-   RENDER
-   ========================================================= */
-
-function renderFaces() {
-
-    const grid =
-        $("faceGrid");
-
-
-    if (!grid)
-        return;
-
-
-    grid.innerHTML = "";
-
-
-    if (!faces.length) {
-
-        grid.innerHTML = `
-            <div class="panel">
-                No faces found.
-                Upload or load your faces.json.
-            </div>
-        `;
-
-        return;
-
-    }
-
-
-    faces.forEach(
-        face => {
-
-            grid.appendChild(
-                createFaceCard(
-                    face,
-                    false
-                )
-            );
-
         }
     );
 
 }
 
 
-function renderManualFaces() {
-
-    const grid =
-        $("manualGrid");
-
-
-    if (!grid)
-        return;
-
-
-    grid.innerHTML = "";
-
-
-    if (!faces.length) {
-
-        grid.innerHTML = `
-            <div class="panel">
-                No faces found.
-            </div>
-        `;
-
-        return;
-
-    }
-
-
-    faces.forEach(
-        face => {
-
-            grid.appendChild(
-                createFaceCard(
-                    face,
-                    true
-                )
-            );
-
-        }
-    );
-
-}
-
-
-function renderAllFaces() {
-
-    renderFaces();
-
-    renderManualFaces();
-
-}
-
-
 /* =========================================================
-   CURRENT FACE
+   INITIALIZE
    ========================================================= */
 
-function setCurrentFace(face) {
-
-    if (!face)
-        return;
-
-
-    currentFace =
-        face;
-
-
-    const name =
-        faceName(face);
-
-
-    if ($("currentFaceName"))
-        $("currentFaceName").textContent =
-            name;
-
-
-    if ($("cameraExpression"))
-        $("cameraExpression").textContent =
-            name;
-
-
-    const currentPreview =
-        $("currentFacePreview");
-
-
-    if (currentPreview) {
-
-        currentPreview.innerHTML = "";
-
-        currentPreview.appendChild(
-            makeLedPreview(face)
-        );
-
-    }
-
-
-    const cameraPreview =
-        $("cameraPreview");
-
-
-    if (cameraPreview) {
-
-        cameraPreview.innerHTML = "";
-
-        cameraPreview.appendChild(
-            makeLedPreview(face)
-        );
-
-    }
-
-}
-
-
-/* =========================================================
-   MODAL
-   ========================================================= */
-
-function openFaceModal(face) {
-
-    currentFace =
-        face;
-
-
-    if ($("modalName"))
-        $("modalName").textContent =
-            faceName(face);
-
-
-    const preview =
-        $("modalPreview");
-
-
-    if (preview) {
-
-        preview.innerHTML = "";
-
-        preview.appendChild(
-            makeLedPreview(face)
-        );
-
-    }
-
-
-    $("modal")?.classList.remove(
-        "hidden"
-    );
-
-}
-
-
-safeOn(
-    "closeModal",
-    "click",
-    () => {
-
-        $("modal")?.classList.add(
-            "hidden"
-        );
-
-    }
-);
-
-
-document.addEventListener(
-    "click",
-    event => {
-
-        if (
-            event.target.classList.contains(
-                "modal-background"
-            )
-        ) {
-
-            $("modal")?.classList.add(
-                "hidden"
-            );
-
-        }
-
-    }
-);
-
-
-safeOn(
-    "useFace",
-    "click",
-    () => {
-
-        if (!currentFace)
-            return;
-
-
-        setCurrentFace(
-            currentFace
-        );
-
-
-        sendFaceToProtogen(
-            currentFace
-        );
-
-
-        $("modal")?.classList.add(
-            "hidden"
-        );
-
-    }
-);
-
-
-/* =========================================================
-   MODES
-   ========================================================= */
-
-safeOn(
-    "cameraMode",
-    "click",
-    () => {
-
-        currentMode =
-            "camera";
-
-
-        $("cameraMode")
-            ?.classList.add(
-                "active"
-            );
-
-
-        $("manualMode")
-            ?.classList.remove(
-                "active"
-            );
-
-
-        if ($("modeText"))
-            $("modeText").textContent =
-                "Camera mode active.";
-
-
-        sendModeToProtogen(
-            "camera"
-        );
-
-    }
-);
-
-
-safeOn(
-    "manualMode",
-    "click",
-    () => {
-
-        currentMode =
-            "manual";
-
-
-        $("manualMode")
-            ?.classList.add(
-                "active"
-            );
-
-
-        $("cameraMode")
-            ?.classList.remove(
-                "active"
-            );
-
-
-        if ($("modeText"))
-            $("modeText").textContent =
-                "Manual mode active.";
-
-
-        sendModeToProtogen(
-            "manual"
-        );
-
-    }
-);
-
-
-/* =========================================================
-   ESP32 PLACEHOLDERS
-   ========================================================= */
-
-function sendFaceToProtogen(face) {
+async function init() {
 
     console.log(
-        "Would send face to ESP32:",
-        faceName(face)
+        "Protogen Control starting..."
     );
 
-}
+    initPreviewSizing();
 
+    setupFileInput();
 
-function sendModeToProtogen(mode) {
+    setupDragDrop();
+
+    setupButtons();
+
+    setupPin();
+
+    setupProtogenName();
+
+    updateProtogenNameDisplay();
+
+    setupKeyboard();
+
+    setDisconnected();
+
+    await loadFaces();
+
+    resizeAllProtogenImages();
 
     console.log(
-        "Would send mode to ESP32:",
-        mode
+        "Protogen Control ready."
     );
 
 }
-
-
-/* =========================================================
-   FILE SELECT
-   ========================================================= */
-
-safeOn(
-    "faceFile",
-    "change",
-    async event => {
-
-        selectedFile =
-            event.target.files?.[0] ||
-            null;
-
-
-        if (!selectedFile) {
-
-            $("fileName").textContent =
-                "No file chosen";
-
-            $("faceCount").textContent =
-                "No file selected.";
-
-            return;
-
-        }
-
-
-        $("fileName").textContent =
-            selectedFile.name;
-
-
-        try {
-
-            const text =
-                await selectedFile.text();
-
-
-            const data =
-                JSON.parse(text);
-
-
-            let tempFaces = [];
-
-
-            if (
-                data.faces &&
-                typeof data.faces === "object" &&
-                !Array.isArray(data.faces)
-            ) {
-
-                tempFaces =
-                    Object.values(
-                        data.faces
-                    );
-
-            }
-
-            else if (
-                Array.isArray(data.faces)
-            ) {
-
-                tempFaces =
-                    data.faces;
-
-            }
-
-            else if (
-                Array.isArray(data)
-            ) {
-
-                tempFaces =
-                    data;
-
-            }
-
-
-            $("faceCount").textContent =
-                `${selectedFile.name} — ${tempFaces.length} faces found.`;
-
-        }
-
-        catch (error) {
-
-            $("faceCount").textContent =
-                "Invalid faces.json";
-
-            console.error(
-                error
-            );
-
-        }
-
-    }
-);
-
-
-/* =========================================================
-   UPLOAD
-   ========================================================= */
-
-safeOn(
-    "uploadButton",
-    "click",
-    uploadProject
-);
-
-
-async function uploadProject() {
-
-    const status =
-        $("uploadStatus");
-
-
-    status.textContent =
-        "";
-
-
-    if (!selectedFile) {
-
-        status.textContent =
-            "Choose faces.json first.";
-
-        return;
-
-    }
-
-
-    const pin =
-        $("uploadPin")
-            ?.value
-            .trim();
-
-
-    if (pin !== "1010") {
-
-        status.textContent =
-            "Incorrect upload code.";
-
-        return;
-
-    }
-
-
-    /*
-       First parse the file.
-    */
-
-    let data;
-
-
-    try {
-
-        status.textContent =
-            "Reading faces.json...";
-
-
-        data =
-            JSON.parse(
-                await selectedFile.text()
-            );
-
-    }
-
-    catch (error) {
-
-        status.textContent =
-            "Invalid JSON file.";
-
-        return;
-
-    }
-
-
-    /*
-       Check Supabase config.
-    */
-
-    const config =
-        getSupabaseConfig();
-
-
-    if (!config.url) {
-
-        status.textContent =
-            "SUPABASE_URL is missing from config.js.";
-
-        return;
-
-    }
-
-
-    if (!config.key) {
-
-        status.textContent =
-            "SUPABASE_ANON_KEY is missing from config.js.";
-
-        return;
-
-    }
-
-
-    /*
-       The actual cloud table is intentionally
-       NOT guessed.
-
-       This prevents the old:
-       "Could not find the table in the schema cache"
-       problem.
-    */
-
-    status.textContent =
-        "Cloud connection is configured, but the Supabase table still needs to be configured in app.js.";
-
-    console.warn(
-        "faces.json parsed successfully.",
-        data
-    );
-
-}
-
-
-/* =========================================================
-   RELOAD
-   ========================================================= */
-
-safeOn(
-    "reloadFaces",
-    "click",
-    loadFaces
-);
-
-
-/* =========================================================
-   SETTINGS
-   ========================================================= */
-
-safeOn(
-    "settingsButton",
-    "click",
-    () => {
-
-        alert(
-            "Protogen Control Settings\n\n" +
-            "ESP32 Bluetooth controls will be added here."
-        );
-
-    }
-);
 
 
 /* =========================================================
    START
    ========================================================= */
 
-setConnectionState(
-    "viewing"
-);
+if (
+    document.readyState ===
+    "loading"
+) {
 
+    document.addEventListener(
+        "DOMContentLoaded",
+        init
+    );
 
-showPage(
-    "home"
-);
+} else {
 
+    init();
 
-loadFaces();
+}
