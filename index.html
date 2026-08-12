@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="theme-color"
+        content="#080b10"
+    >
+
+    <title>Protogen Editor</title>
+
+    <link
+        rel="stylesheet"
+        href="style.css"
+    >
+</head>
+
+<body>
+
+    <!-- =====================================================
+         MAIN APPLICATION
+    ====================================================== -->
+
+    <section id="appScreen" class="screen">
+
+        <!-- TOP BAR -->
+
+        <header class="topBar">
+
+            <div class="brand">
+
+                <div class="brandIcon">
+                    ◈
+                </div>
+
+                <div>
+
+                    <div class="brandTitle">
+                        Protogen Editor
+                    </div>
+
+                    <div class="brandSubtitle">
+                        Face Controller
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div
+                id="connectionStatus"
+                class="connectionStatus"
+            >
+                ● CONNECTING TO CLOUD
+            </div>
+
+        </header>
+
+
+        <!-- =================================================
+             FACE LIST PAGE
+        ================================================== -->
+
+        <main
+            id="facePage"
+            class="page"
+        >
+
+            <div class="pageHeader">
+
+                <div>
+
+                    <h2>
+                        Faces
+                    </h2>
+
+                    <p>
+                        Select a face to preview and send
+                        to your Protogen.
+                    </p>
+
+                </div>
+
+
+                <label class="importButton">
+
+                    📂 Import Project
+
+                    <input
+                        id="projectFile"
+                        type="file"
+                        accept=".json,.leds,.txt"
+                        hidden
+                    >
+
+                </label>
+
+            </div>
+
+
+            <!-- SEARCH -->
+
+            <div class="searchBox">
+
+                <span>
+                    🔎
+                </span>
+
+                <input
+                    id="faceSearch"
+                    type="text"
+                    placeholder="Search faces..."
+                    autocomplete="off"
+                >
+
+            </div>
+
+
+            <div class="listHeader">
+
+                <span>
+                    Your Faces
+                </span>
+
+                <span id="faceCount">
+                    0 faces
+                </span>
+
+            </div>
+
+
+            <!-- SCROLLABLE FACE LIST -->
+
+            <div
+                id="faceList"
+                class="faceList"
+            >
+
+                <div class="emptyState">
+
+                    <div class="emptyIcon">
+                        ☁️
+                    </div>
+
+                    <h3>
+                        Loading faces...
+                    </h3>
+
+                    <p>
+                        Connecting to cloud storage.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </main>
+
+
+        <!-- =================================================
+             FACE PREVIEW PAGE
+        ================================================== -->
+
+        <main
+            id="previewPage"
+            class="page hidden"
+        >
+
+            <button
+                class="backButton"
+                onclick="showFaceList()"
+            >
+                ← Back to Faces
+            </button>
+
+
+            <div class="previewHeader">
+
+                <div>
+
+                    <h2 id="selectedFaceName">
+                        Face
+                    </h2>
+
+                    <p>
+                        Preview your selected face.
+                    </p>
+
+                </div>
+
+
+                <button
+                    class="sendButton"
+                    onclick="sendToESP()"
+                >
+                    📡 Send to ESP
+                </button>
+
+            </div>
+
+
+            <!-- =================================================
+                 LED PREVIEWS
+            ================================================== -->
+
+            <section class="previewSection">
+
+                <div class="sectionTitle">
+                    LED Preview
+                </div>
+
+
+                <div class="ledPanels">
+
+
+                    <!-- LEFT -->
+
+                    <div class="ledPanel">
+
+                        <div class="panelTitle">
+                            LEFT
+                        </div>
+
+                        <div class="ledFrame">
+
+                            <canvas
+                                id="leftPreview"
+                                width="640"
+                                height="320"
+                            ></canvas>
+
+                        </div>
+
+                        <div class="panelSize">
+                            64 × 32
+                        </div>
+
+                    </div>
+
+
+                    <!-- RIGHT -->
+
+                    <div class="ledPanel">
+
+                        <div class="panelTitle">
+                            RIGHT — MIRRORED
+                        </div>
+
+                        <div class="ledFrame">
+
+                            <canvas
+                                id="rightPreview"
+                                width="640"
+                                height="320"
+                            ></canvas>
+
+                        </div>
+
+                        <div class="panelSize">
+                            64 × 32
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 ANIMATIONS
+            ================================================== -->
+
+            <section class="animationSection">
+
+                <div class="sectionTitle">
+                    Animation
+                </div>
+
+
+                <div
+                    id="selectedAnimationName"
+                    class="selectedAnimationName"
+                >
+                    No animation
+                </div>
+
+
+                <div
+                    id="animationList"
+                    class="animationList"
+                >
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 FRAMES
+            ================================================== -->
+
+            <section class="frameSection">
+
+                <div class="sectionTitle">
+                    Frames
+                </div>
+
+
+                <div class="sectionTitle">
+                    Frames
+                </div>
+
+                <div
+                    id="frameList"
+                    class="frameList"
+                >
+                </div>
+
+            </section>
+
+
+        </main>
+
+    </section>
+
+
+    <!-- =====================================================
+         SUPABASE
+    ====================================================== -->
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+    ></script>
+
+
+    <!-- =====================================================
+         YOUR APP
+    ====================================================== -->
+
+    <script src="app.js"></script>
+
+</body>
+</html>

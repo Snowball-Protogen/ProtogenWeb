@@ -1,0 +1,877 @@
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+
+    width: 100%;
+    height: 100%;
+
+    background: #08090c;
+    color: #eeeeee;
+
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+
+    overflow: hidden;
+}
+
+button,
+input {
+    font-family: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: 0;
+}
+
+.hidden {
+    display: none !important;
+}
+
+
+/* ========================= */
+/* GENERAL SCREEN */
+/* ========================= */
+
+.screen {
+    width: 100%;
+    height: 100dvh;
+}
+
+
+/* ========================= */
+/* PIN SCREEN */
+/* ========================= */
+
+#pinScreen {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background:
+        radial-gradient(
+            circle at center,
+            #161a22 0%,
+            #08090c 60%
+        );
+}
+
+.pinBox {
+    width: min(390px, 92vw);
+
+    text-align: center;
+
+    padding: 30px 20px;
+}
+
+.logo {
+    font-size: 55px;
+
+    color: #58b7ff;
+
+    margin-bottom: 8px;
+
+    text-shadow:
+        0 0 20px rgba(88, 183, 255, 0.45);
+}
+
+.pinBox h1 {
+    margin: 0;
+
+    font-size: 26px;
+
+    letter-spacing: 5px;
+}
+
+.subtitle {
+    margin: 4px 0 28px;
+
+    color: #777d89;
+
+    font-size: 11px;
+
+    letter-spacing: 4px;
+}
+
+.pinDots {
+    display: flex;
+
+    justify-content: center;
+
+    gap: 12px;
+
+    margin-bottom: 10px;
+}
+
+.pinDots span {
+    width: 13px;
+    height: 13px;
+
+    border-radius: 50%;
+
+    border: 2px solid #3d4653;
+
+    background: transparent;
+
+    transition: 0.15s;
+}
+
+.pinDots span.active {
+    background: #58b7ff;
+
+    border-color: #58b7ff;
+
+    box-shadow:
+        0 0 10px rgba(88, 183, 255, 0.7);
+}
+
+.pinMessage {
+    height: 25px;
+
+    color: #7e8794;
+
+    font-size: 13px;
+}
+
+.keypad {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 9px;
+
+    margin-top: 15px;
+}
+
+.keypad button {
+    height: 58px;
+
+    border-radius: 13px;
+
+    background: #151922;
+
+    color: white;
+
+    font-size: 20px;
+
+    border: 1px solid #252c38;
+
+    transition: 0.1s;
+}
+
+.keypad button:active {
+    transform: scale(0.95);
+
+    background: #202836;
+}
+
+.emptyButton {
+    visibility: hidden;
+}
+
+.unlockButton {
+    width: 100%;
+
+    height: 52px;
+
+    margin-top: 16px;
+
+    border-radius: 13px;
+
+    background: #58b7ff;
+
+    color: #071018;
+
+    font-weight: bold;
+
+    letter-spacing: 1px;
+
+    font-size: 14px;
+}
+
+.pinMessage.error {
+    color: #ff5f6d;
+}
+
+
+/* ========================= */
+/* APP */
+/* ========================= */
+
+#appScreen {
+    display: flex;
+
+    flex-direction: column;
+
+    background: #08090c;
+}
+
+
+/* ========================= */
+/* TOP BAR */
+/* ========================= */
+
+.topBar {
+    height: 70px;
+
+    flex-shrink: 0;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    padding:
+        10px
+        16px;
+
+    border-bottom:
+        1px solid #20252e;
+
+    background: #0c0f14;
+}
+
+.appTitle {
+    font-size: 16px;
+
+    font-weight: bold;
+
+    letter-spacing: 2px;
+}
+
+.connectionStatus {
+    margin-top: 4px;
+
+    color: #6fdc82;
+
+    font-size: 11px;
+}
+
+.lockButton {
+    width: 42px;
+    height: 42px;
+
+    border-radius: 11px;
+
+    background: #171b22;
+
+    color: #b8c0cb;
+
+    font-size: 17px;
+}
+
+
+/* ========================= */
+/* PAGES */
+/* ========================= */
+
+.page {
+    flex: 1;
+
+    min-height: 0;
+
+    overflow-y: auto;
+
+    overflow-x: hidden;
+
+    padding: 16px;
+
+    scrollbar-width: thin;
+
+    scrollbar-color:
+        #39424f
+        #0c0f14;
+}
+
+
+/* ========================= */
+/* PAGE HEADER */
+/* ========================= */
+
+.pageHeader {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    gap: 12px;
+
+    margin-bottom: 14px;
+}
+
+.pageHeader h2 {
+    margin: 0;
+
+    font-size: 25px;
+}
+
+.pageHeader p {
+    margin: 4px 0 0;
+
+    color: #747c87;
+
+    font-size: 12px;
+}
+
+.importButton {
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    min-height: 42px;
+
+    padding:
+        0
+        13px;
+
+    border-radius: 10px;
+
+    background: #171d26;
+
+    border:
+        1px solid #29313d;
+
+    color: #cfd7e1;
+
+    font-size: 12px;
+
+    font-weight: bold;
+
+    cursor: pointer;
+
+    white-space: nowrap;
+}
+
+
+/* ========================= */
+/* SEARCH */
+/* ========================= */
+
+.searchBox {
+    height: 46px;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 9px;
+
+    padding:
+        0
+        13px;
+
+    border-radius: 11px;
+
+    background: #11151c;
+
+    border:
+        1px solid #222a34;
+
+    margin-bottom: 12px;
+}
+
+.searchBox span {
+    color: #6d7682;
+}
+
+.searchBox input {
+    flex: 1;
+
+    min-width: 0;
+
+    border: 0;
+
+    outline: 0;
+
+    background: transparent;
+
+    color: white;
+
+    font-size: 14px;
+}
+
+
+/* ========================= */
+/* FACE LIST */
+/* ========================= */
+
+.faceList {
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 7px;
+
+    padding-bottom: 25px;
+}
+
+.faceItem {
+    width: 100%;
+
+    min-height: 64px;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 13px;
+
+    padding:
+        9px
+        12px;
+
+    background: #10141a;
+
+    border:
+        1px solid #202731;
+
+    border-radius: 12px;
+
+    text-align: left;
+
+    color: white;
+}
+
+.faceItem:active {
+    transform: scale(0.99);
+
+    background: #171d25;
+}
+
+.faceNumber {
+    width: 31px;
+    height: 31px;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 8px;
+
+    background: #171d25;
+
+    color: #77818e;
+
+    font-size: 11px;
+}
+
+.faceInfo {
+    flex: 1;
+
+    min-width: 0;
+}
+
+.faceName {
+    font-size: 14px;
+
+    font-weight: bold;
+
+    overflow: hidden;
+
+    white-space: nowrap;
+
+    text-overflow: ellipsis;
+}
+
+.faceDetails {
+    margin-top: 4px;
+
+    color: #6e7784;
+
+    font-size: 11px;
+}
+
+.faceArrow {
+    color: #58616d;
+
+    font-size: 18px;
+}
+
+
+/* ========================= */
+/* EMPTY STATE */
+/* ========================= */
+
+.emptyState {
+    text-align: center;
+
+    padding:
+        60px
+        15px;
+
+    color: #6f7783;
+}
+
+.emptyIcon {
+    font-size: 42px;
+
+    margin-bottom: 12px;
+}
+
+.emptyState h3 {
+    margin: 0 0 7px;
+
+    color: #bbc3cd;
+
+    font-size: 16px;
+}
+
+.emptyState p {
+    margin: 0;
+
+    line-height: 1.5;
+
+    font-size: 12px;
+}
+
+
+/* ========================= */
+/* PREVIEW HEADER */
+/* ========================= */
+
+.previewHeader {
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    margin-bottom: 17px;
+}
+
+.backButton {
+    height: 40px;
+
+    padding:
+        0
+        13px;
+
+    border-radius: 10px;
+
+    background: #171c24;
+
+    color: #cbd3dc;
+
+    font-size: 13px;
+}
+
+.previewTitle {
+    min-width: 0;
+}
+
+.previewTitle h2 {
+    margin: 0;
+
+    font-size: 20px;
+
+    overflow: hidden;
+
+    white-space: nowrap;
+
+    text-overflow: ellipsis;
+}
+
+.previewTitle p {
+    margin: 3px 0 0;
+
+    color: #747d89;
+
+    font-size: 11px;
+}
+
+
+/* ========================= */
+/* LED PREVIEW */
+/* ========================= */
+
+.previewArea {
+    display: grid;
+
+    grid-template-columns:
+        1fr
+        22px
+        1fr;
+
+    align-items: center;
+
+    gap: 6px;
+}
+
+.panelSection {
+    min-width: 0;
+}
+
+.panelLabel {
+    text-align: center;
+
+    margin-bottom: 7px;
+
+    color: #7e8793;
+
+    font-size: 10px;
+
+    font-weight: bold;
+
+    letter-spacing: 1px;
+}
+
+.ledFrame {
+    width: 100%;
+
+    aspect-ratio: 2 / 1;
+
+    background: #020303;
+
+    border:
+        1px solid #29313b;
+
+    border-radius: 8px;
+
+    overflow: hidden;
+
+    box-shadow:
+        inset 0 0 15px #000;
+}
+
+.ledFrame canvas {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    image-rendering: pixelated;
+}
+
+.mirrorArrow {
+    color: #56606c;
+
+    font-size: 16px;
+
+    text-align: center;
+}
+
+
+/* ========================= */
+/* ANIMATIONS */
+/* ========================= */
+
+.animationSection {
+    margin-top: 20px;
+}
+
+.sectionTitle {
+    margin-bottom: 8px;
+
+    color: #858e9a;
+
+    font-size: 11px;
+
+    font-weight: bold;
+
+    letter-spacing: 1px;
+}
+
+.animationList {
+    display: flex;
+
+    gap: 7px;
+
+    overflow-x: auto;
+
+    padding-bottom: 3px;
+}
+
+.animationButton {
+    flex-shrink: 0;
+
+    padding:
+        10px
+        14px;
+
+    border-radius: 9px;
+
+    background: #11161d;
+
+    border:
+        1px solid #252d38;
+
+    color: #aeb7c2;
+
+    font-size: 12px;
+}
+
+.animationButton.selected {
+    background: #58b7ff;
+
+    border-color: #58b7ff;
+
+    color: #071018;
+
+    font-weight: bold;
+}
+
+
+/* ========================= */
+/* FRAMES */
+/* ========================= */
+
+.frameSection {
+    margin-top: 17px;
+}
+
+.frameList {
+    display: flex;
+
+    gap: 7px;
+
+    overflow-x: auto;
+
+    padding-bottom: 3px;
+}
+
+.frameButton {
+    min-width: 45px;
+    height: 39px;
+
+    border-radius: 8px;
+
+    background: #11161d;
+
+    border:
+        1px solid #252d38;
+
+    color: #aeb7c2;
+
+    font-size: 11px;
+}
+
+.frameButton.selected {
+    background: #283747;
+
+    border-color: #58b7ff;
+
+    color: white;
+}
+
+
+/* ========================= */
+/* ACTION BUTTONS */
+/* ========================= */
+
+.previewActions {
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+
+    margin-top: 22px;
+
+    padding-bottom: 25px;
+}
+
+.sendButton {
+    width: 100%;
+
+    height: 54px;
+
+    border-radius: 12px;
+
+    background: #58b7ff;
+
+    color: #071018;
+
+    font-size: 13px;
+
+    font-weight: bold;
+
+    letter-spacing: 0.5px;
+}
+
+.sendButton:active {
+    transform: scale(0.98);
+}
+
+.backLargeButton {
+    width: 100%;
+
+    height: 48px;
+
+    border-radius: 12px;
+
+    background: #151a21;
+
+    color: #aeb7c2;
+
+    font-size: 13px;
+}
+
+
+/* ========================= */
+/* SMALL PHONES */
+/* ========================= */
+
+@media (max-width: 420px) {
+
+    .page {
+        padding: 12px;
+    }
+
+    .topBar {
+        padding:
+            9px
+            12px;
+    }
+
+    .appTitle {
+        font-size: 14px;
+    }
+
+    .pageHeader h2 {
+        font-size: 22px;
+    }
+
+    .importButton {
+        padding:
+            0
+            9px;
+
+        font-size: 10px;
+    }
+
+}
+
+
+/* ========================= */
+/* DESKTOP */
+/* ========================= */
+
+@media (min-width: 800px) {
+
+    .page {
+        max-width: 850px;
+
+        width: 100%;
+
+        margin: 0 auto;
+    }
+
+    .previewArea {
+        gap: 15px;
+    }
+
+}
