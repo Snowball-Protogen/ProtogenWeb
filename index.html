@@ -2,10 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Protogen Control</title>
 
@@ -16,89 +13,73 @@
 
 <div id="app">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
 
         <div class="brand">
-            <div class="brand-logo">🤖</div>
+            <div class="logo">🤖</div>
             <div>
-                <div class="brand-title">PROTOGEN</div>
-                <div class="brand-subtitle">CONTROL</div>
+                <div class="brand-name">PROTOGEN</div>
+                <div class="brand-sub">CONTROL</div>
             </div>
         </div>
 
-        <div class="connection-card">
-            <div class="status-row">
-                <span id="statusDot" class="status-dot red"></span>
+        <div class="connection-box">
+            <div>
+                <span id="statusDot" class="dot red"></span>
                 <span id="statusText">Not connected</span>
             </div>
 
-            <div id="deviceName" class="device-name">
-                No Protogen
-            </div>
+            <div id="deviceName">No Protogen</div>
         </div>
 
         <nav>
 
-            <button class="nav-button active" data-page="home">
-                <span>⌂</span>
-                Home
+            <button class="nav active" data-page="home">
+                🏠 Home
             </button>
 
-            <button class="nav-button" data-page="faces">
-                <span>◉</span>
-                View Faces
+            <button class="nav" data-page="faces">
+                ◉ View Faces
             </button>
 
-            <button class="nav-button connected-only" data-page="control">
-                <span>⚙</span>
-                Control Panel
+            <button class="nav connected-only" data-page="control">
+                ⚙ Control Panel
             </button>
 
-            <button class="nav-button connected-only" data-page="manual">
-                <span>☻</span>
-                Manual Select
+            <button class="nav connected-only" data-page="manual">
+                ☻ Manual Select
             </button>
 
-            <button class="nav-button connected-only" data-page="camera">
-                <span>◎</span>
-                Camera Expressions
+            <button class="nav connected-only" data-page="camera">
+                ◎ Camera Expressions
             </button>
 
-            <button class="nav-button" data-page="upload">
-                <span>↑</span>
-                Upload Project
+            <button class="nav" data-page="upload">
+                ↑ Upload Project
             </button>
 
         </nav>
 
-        <div class="sidebar-bottom">
-            <button id="settingsButton" class="small-button">
-                ⚙ Settings
-            </button>
-        </div>
+        <button id="settingsButton" class="settings">
+            ⚙ Settings
+        </button>
 
     </aside>
 
 
-    <!-- MAIN -->
-    <main class="main">
+    <main>
 
-        <!-- TOP BAR -->
         <header class="topbar">
 
             <div>
-                <div id="pageTitle" class="page-title">
-                    Protogen Control
-                </div>
-
-                <div id="pageSubtitle" class="page-subtitle">
+                <h2 id="pageTitle">Protogen Control</h2>
+                <span id="pageSubtitle">
                     Connect your Protogen to begin
-                </div>
+                </span>
             </div>
 
-            <div class="top-status">
-                <span id="topStatusDot" class="status-dot red"></span>
+            <div>
+                <span id="topDot" class="dot red"></span>
                 <span id="topStatus">Not connected</span>
             </div>
 
@@ -106,82 +87,86 @@
 
 
         <!-- HOME -->
+
         <section id="page-home" class="page active">
 
-            <div id="connectionPanel" class="connect-panel">
+            <div id="notConnected">
 
-                <div class="big-logo">🤖</div>
+                <div class="hero">
 
-                <h1>Connect your Protogen</h1>
+                    <div class="hero-logo">🤖</div>
 
-                <p>
-                    Power your Protogen and connect Bluetooth to begin.
-                </p>
-
-                <div class="steps">
-
-                    <div class="step">
-                        <div class="step-number">1</div>
-
-                        <div>
-                            <strong>Power Protogen</strong>
-                            <span>
-                                Turn on your ESP32 system.
-                            </span>
-                        </div>
+                    <div class="eyebrow">
+                        PROTOGEN SYSTEM
                     </div>
 
-                    <div class="step">
-                        <div class="step-number">2</div>
+                    <h1>Connect your Protogen</h1>
 
-                        <div>
-                            <strong>Connect Bluetooth</strong>
-                            <span>
-                                Connect your phone or computer to your Protogen.
-                            </span>
+                    <p>
+                        Power your Protogen and connect Bluetooth to begin.
+                    </p>
+
+                    <div class="steps">
+
+                        <div class="step">
+                            <b>1</b>
+                            <div>
+                                <strong>Power Protogen</strong>
+                                <small>
+                                    Turn on your ESP32 system.
+                                </small>
+                            </div>
                         </div>
+
+                        <div class="step">
+                            <b>2</b>
+                            <div>
+                                <strong>Connect Bluetooth</strong>
+                                <small>
+                                    Connect your device to your Protogen.
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="step">
+                            <b>3</b>
+                            <div>
+                                <strong>Wait for connection</strong>
+                                <small>
+                                    The control panel will unlock automatically.
+                                </small>
+                            </div>
+                        </div>
+
                     </div>
 
-                    <div class="step">
-                        <div class="step-number">3</div>
+                    <div class="buttons">
 
-                        <div>
-                            <strong>Wait for connection</strong>
-                            <span>
-                                The control panel will unlock automatically.
-                            </span>
-                        </div>
+                        <button class="primary" data-page="faces">
+                            View Faces
+                        </button>
+
+                        <button class="secondary" data-page="upload">
+                            Upload Project
+                        </button>
+
                     </div>
-
-                </div>
-
-                <div class="home-buttons">
-
-                    <button class="primary-button" data-page="faces">
-                        View Faces
-                    </button>
-
-                    <button class="secondary-button" data-page="upload">
-                        Upload Project
-                    </button>
 
                 </div>
 
             </div>
 
 
-            <!-- CONNECTED HOME -->
-            <div id="connectedPanel" class="hidden">
+            <div id="connectedHome" class="hidden">
 
-                <div class="welcome-card">
+                <div class="welcome">
 
                     <div>
-                        <div class="eyebrow">
-                            CONNECTED
-                        </div>
+                        <span class="eyebrow">CONNECTED</span>
 
-                        <h1 id="welcomeName">
-                            Protogen
+                        <h1>
+                            Welcome,
+                            <span id="welcomeName">Protogen</span>
                         </h1>
 
                         <p>
@@ -189,44 +174,44 @@
                         </p>
                     </div>
 
-                    <div class="big-status green">
+                    <div class="connected-symbol">
                         ●
                     </div>
 
                 </div>
 
 
-                <div class="dashboard-grid">
+                <div class="cards">
 
-                    <button class="dashboard-card" data-page="camera">
-                        <div class="dashboard-icon">◎</div>
-                        <h2>Camera Expressions</h2>
+                    <button class="card" data-page="camera">
+                        <span>◎</span>
+                        <h3>Camera Expressions</h3>
                         <p>
-                            Let the Protogen automatically react to your expressions.
+                            Automatically react to expressions.
                         </p>
                     </button>
 
-                    <button class="dashboard-card" data-page="manual">
-                        <div class="dashboard-icon">☻</div>
-                        <h2>Manual Select</h2>
+                    <button class="card" data-page="manual">
+                        <span>☻</span>
+                        <h3>Manual Select</h3>
                         <p>
-                            Choose exactly which face your Protogen displays.
+                            Choose a face manually.
                         </p>
                     </button>
 
-                    <button class="dashboard-card" data-page="faces">
-                        <div class="dashboard-icon">◉</div>
-                        <h2>Face Library</h2>
+                    <button class="card" data-page="faces">
+                        <span>◉</span>
+                        <h3>Face Library</h3>
                         <p>
-                            Browse all of your saved faces.
+                            Browse your faces.
                         </p>
                     </button>
 
-                    <button class="dashboard-card" data-page="upload">
-                        <div class="dashboard-icon">↑</div>
-                        <h2>Upload Project</h2>
+                    <button class="card" data-page="upload">
+                        <span>↑</span>
+                        <h3>Upload Project</h3>
                         <p>
-                            Add a new faces.json project to the cloud.
+                            Upload faces.json to the cloud.
                         </p>
                     </button>
 
@@ -238,83 +223,73 @@
 
 
         <!-- FACES -->
+
         <section id="page-faces" class="page">
 
-            <div class="section-heading">
+            <div class="heading">
 
                 <div>
-                    <div class="eyebrow">FACE LIBRARY</div>
+                    <span class="eyebrow">FACE LIBRARY</span>
                     <h1>Your Faces</h1>
-                    <p>
-                        Faces loaded from faces.json / cloud.
-                    </p>
+                    <p>Loaded from faces.json / cloud.</p>
                 </div>
 
-                <button class="secondary-button" id="reloadFaces">
+                <button id="reloadFaces" class="secondary">
                     ↻ Reload
                 </button>
 
             </div>
 
-            <div id="faceGrid" class="face-grid">
-
-                <div class="loading-card">
-                    Loading faces...
-                </div>
-
-            </div>
+            <div id="faceGrid" class="face-grid"></div>
 
         </section>
 
 
         <!-- CONTROL -->
+
         <section id="page-control" class="page">
 
-            <div class="section-heading">
-
+            <div class="heading">
                 <div>
-                    <div class="eyebrow">CONTROL PANEL</div>
+                    <span class="eyebrow">CONTROL PANEL</span>
                     <h1>Protogen Control</h1>
-                    <p>
-                        Control your connected Protogen.
-                    </p>
+                    <p>Control your connected Protogen.</p>
                 </div>
-
             </div>
 
-            <div class="control-grid">
+            <div class="two-column">
 
-                <div class="control-card">
+                <div class="panel">
 
                     <h2>Current Face</h2>
 
-                    <div id="currentFaceName" class="current-face">
+                    <div id="currentFaceName" class="current-name">
                         Idle
                     </div>
 
-                    <div id="currentFacePreview" class="led-preview large">
+                    <div id="currentFacePreview"
+                         class="preview">
                     </div>
 
                 </div>
 
-
-                <div class="control-card">
+                <div class="panel">
 
                     <h2>Mode</h2>
 
-                    <button id="cameraModeButton" class="mode-button active">
+                    <button id="cameraMode"
+                            class="mode active">
                         ◎ Camera Expressions
                     </button>
 
-                    <button id="manualModeButton" class="mode-button">
+                    <button id="manualMode"
+                            class="mode">
                         ☻ Manual Select
                     </button>
 
-                    <div class="mode-info">
-                        <span id="modeText">
-                            Camera mode active
-                        </span>
-                    </div>
+                    <p id="modeText">
+                        Camera mode active
+                    </p>
 
                 </div>
 
@@ -324,73 +299,71 @@
 
 
         <!-- MANUAL -->
+
         <section id="page-manual" class="page">
 
-            <div class="section-heading">
-
+            <div class="heading">
                 <div>
-                    <div class="eyebrow">MANUAL MODE</div>
+                    <span class="eyebrow">MANUAL MODE</span>
                     <h1>Select a Face</h1>
-                    <p>
-                        Pick a face to send to your Protogen.
-                    </p>
+                    <p>Choose the face for your Protogen.</p>
                 </div>
-
             </div>
 
-            <div id="manualFaceGrid" class="face-grid">
-            </div>
+            <div id="manualGrid" class="face-grid"></div>
 
         </section>
 
 
         <!-- CAMERA -->
+
         <section id="page-camera" class="page">
 
-            <div class="section-heading">
+            <div class="heading">
 
                 <div>
-                    <div class="eyebrow">CAMERA EXPRESSIONS</div>
+                    <span class="eyebrow">CAMERA EXPRESSIONS</span>
                     <h1>Camera Mode</h1>
                     <p>
-                        Your ESP32 will handle expression detection.
+                        Expression detection will run on the ESP32.
                     </p>
                 </div>
 
-                <div class="camera-status">
-                    <span class="status-dot green"></span>
+                <div>
+                    <span class="dot green"></span>
                     ESP32 detection
                 </div>
 
             </div>
 
+            <div class="two-column">
 
-            <div class="camera-layout">
+                <div class="panel camera-panel">
 
-                <div class="camera-card">
-
-                    <div class="camera-placeholder">
-                        <div class="camera-symbol">◎</div>
-                        <h2>Expression Detection</h2>
-                        <p>
-                            Expression detection is handled by the Protogen.
-                        </p>
+                    <div class="camera-icon">
+                        ◎
                     </div>
+
+                    <h2>Expression Detection</h2>
+
+                    <p>
+                        Your Protogen will detect expressions
+                        and choose the appropriate face.
+                    </p>
 
                 </div>
 
-
-                <div class="control-card">
+                <div class="panel">
 
                     <h2>Current Expression</h2>
 
                     <div id="cameraExpression"
-                         class="expression-name">
+                         class="current-name">
                         Idle
                     </div>
 
-                    <div id="cameraLedPreview"
-                         class="led-preview">
+                    <div id="cameraPreview"
+                         class="preview">
                     </div>
 
                 </div>
@@ -401,24 +374,20 @@
 
 
         <!-- UPLOAD -->
+
         <section id="page-upload" class="page">
 
-            <div class="section-heading">
-
+            <div class="heading">
                 <div>
-                    <div class="eyebrow">CLOUD PROJECT</div>
+                    <span class="eyebrow">CLOUD PROJECT</span>
                     <h1>Upload Project</h1>
-
                     <p>
-                        Upload your faces.json to your Protogen cloud.
+                        Upload your faces.json to Supabase.
                     </p>
-
                 </div>
-
             </div>
 
-
-            <div class="upload-card">
+            <div class="upload-box">
 
                 <div class="upload-icon">
                     ↑
@@ -427,12 +396,11 @@
                 <h2>Upload faces.json</h2>
 
                 <p>
-                    Your face data stays inside faces.json.
-                    It does not need to be placed inside the website assets folder.
+                    Your faces stay inside faces.json.
+                    They do not need to be inside assets.
                 </p>
 
-
-                <label class="file-picker">
+                <label class="file-button">
 
                     <input
                         id="faceFile"
@@ -446,35 +414,28 @@
 
                 </label>
 
-
-                <div class="pin-area">
-
-                    <label>
-                        Project upload code
-                    </label>
-
-                    <input
-                        id="uploadPin"
-                        type="password"
-                        inputmode="numeric"
-                        maxlength="4"
-                        placeholder="••••"
-                    >
-
+                <div id="faceCount">
+                    No file selected.
                 </div>
 
+                <label class="pin-label">
+                    Project upload code
+                </label>
 
-                <button
-                    id="uploadButton"
-                    class="primary-button wide"
+                <input
+                    id="uploadPin"
+                    class="pin"
+                    type="password"
+                    maxlength="4"
+                    placeholder="••••"
                 >
-                    Upload Project
+
+                <button id="uploadButton"
+                        class="primary wide">
+                    UPLOAD TO CLOUD
                 </button>
 
-
-                <div id="uploadStatus"
-                     class="upload-status">
-                </div>
+                <div id="uploadStatus"></div>
 
             </div>
 
@@ -485,35 +446,29 @@
 </div>
 
 
-<!-- FACE MODAL -->
-<div id="faceModal" class="modal hidden">
+<!-- MODAL -->
 
-    <div class="modal-background"></div>
+<div id="modal" class="modal hidden">
 
-    <div class="modal-card">
+    <div class="modal-bg"></div>
 
-        <button id="closeModal"
-                class="modal-close">
+    <div class="modal-box">
+
+        <button id="closeModal" class="close">
             ×
         </button>
 
-        <div class="eyebrow">
-            FACE PREVIEW
+        <span class="eyebrow">FACE PREVIEW</span>
+
+        <h1 id="modalName">Idle</h1>
+
+        <div id="modalPreview"
+             class="preview big">
         </div>
 
-        <h1 id="modalFaceName">
-            Idle
-        </h1>
-
-        <div id="modalLedPreview"
-             class="led-preview huge">
-        </div>
-
-        <button
-            id="useFaceButton"
-            class="primary-button wide"
-        >
-            Use This Face
+        <button id="useFace"
+                class="primary wide">
+            USE THIS FACE
         </button>
 
     </div>
