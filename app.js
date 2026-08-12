@@ -1,385 +1,661 @@
-"use strict";
+/* =========================================================
+   PROTOGEN CONTROL
+   ========================================================= */
 
-/*
-============================================================
-PROTOGEN CONTROL WEBSITE
-============================================================
+let faces = [];
+let currentFace = null;
 
-Uses the same project structure as the Protogen editor:
-
-project
-  └── faces
-       └── Face Name
-            └── animations
-                 └── Animation Name
-                      ├── fps
-                      ├── loop
-                      └── frames
-
-Every frame is:
-
-32 rows
-×
-64 pixels
-×
-RGB [R,G,B]
-
-LEFT = original
-
-RIGHT = horizontally mirrored
-
-============================================================
-*/
-
-
-// ============================================================
-// STATE
-// ============================================================
-
-let project = {
-    version: 2,
-    faces: {}
-};
-
-let selectedFaceName = null;
-
-let selectedAnimationName = null;
-
-let selectedFrameIndex = 0;
-
-let selectedFace = null;
+let currentMode = "camera";
 
 let connected = false;
 
-let controlMode = "camera";
-
-let zoom = 8;
-
-let protogenName =
-    localStorage.getItem(
-        "protogenName"
-    ) ||
-    "My Protogen";
-
-let projectFile = null;
+let selectedUploadFile = null;
 
 
-// ============================================================
-// SHORTCUT
-// ============================================================
+/* =========================================================
+   SUPABASE
+   ========================================================= */
 
-function $(id) {
-    return document.getElementById(id);
-}
+async function supabaseRequest(path, options = {}) {
 
+    const response = await fetch(
+        `${SUPABASE_URL}/rest/v1/${path}`,
+        {
+            ...options,
 
-// ============================================================
-// TOAST
-// ============================================================
+            headers: {
+                "apikey": SUPABASE_ANON_KEY,
+                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
 
-let toastTimer = null;
+                "Content-Type": "application/json",
 
-function toast(message) {
-
-    const element =
-        $("toast");
-
-    element.textContent =
-        message;
-
-    element.classList.add(
-        "show"
+                ...(options.headers || {})
+            }
+        }
     );
 
-    clearTimeout(
-        toastTimer
-    );
+    if (!response.ok) {
 
-    toastTimer =
-        setTimeout(
-            () => {
+        const text = await response.text();
 
-                element.classList.remove(
-                    "show"
-                );
-
-            },
-            2500
+        throw new Error(
+            `Supabase error ${response.status}: ${text}`
         );
+    }
+
+    const text = await response.text();
+
+    return text ? JSON.parse(text) : null;
 }
 
 
-// ============================================================
-// STATUS
-// ============================================================
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
 
-function setStatus(
-    state
-) {
+function showPage(page) {
 
-    const dot =
-        $("status-dot");
+    document.querySelectorAll(".page").forEach(element => {
 
-    const text =
-        $("status-text");
+        element.classList.remove("active");
 
-    dot.className =
-        "status-dot";
+    });
 
-    if (
-        state === "connected"
-    ) {
+    const target = document.getElementById(`page-${page}`);
 
-        dot.classList.add(
-            "green"
-        );
+    if (target) {
 
-        text.textContent =
-            "CONNECTED";
+        target.classList.add("active");
 
-    } else if (
-        state === "viewing"
-    ) {
-
-        dot.classList.add(
-            "orange"
-        );
-
-        text.textContent =
-            "VIEWING MODE";
-
-    } else {
-
-        dot.classList.add(
-            "red"
-        );
-
-        text.textContent =
-            "NOT CONNECTED";
-    }
-}
-
-
-// ============================================================
-// SCREEN NAVIGATION
-// ============================================================
-
-function showScreen(
-    id
-) {
-
-    const screens = [
-
-        "not-connected",
-        "viewing-screen",
-        "preview-screen",
-        "control-screen"
-
-    ];
-
-    for (
-        const screen of screens
-    ) {
-
-        $(screen)
-            .classList.add(
-                "hidden"
-            );
     }
 
-    $(id)
-        .classList.remove(
-            "hidden"
-        );
-}
 
+    document.querySelectorAll(".nav-button").forEach(button => {
 
-// ============================================================
-// FACE NAMES
-// ============================================================
+        button.classList.remove("active");
 
-function getFaceNames() {
+        if (button.dataset.page === page) {
 
-    if (
-        !project ||
-        !project.faces ||
-        typeof project.faces !==
-        "object"
-    ) {
+            button.classList.add("active");
 
-        return [];
-    }
-
-    return Object.keys(
-        project.faces
-    );
-}
-
-
-// ============================================================
-// GET FACE
-// ============================================================
-
-function getFace(
-    name
-) {
-
-    if (
-        !project.faces
-    ) {
-
-        return null;
-    }
-
-    return project.faces[name] ||
-        null;
-}
-
-
-// ============================================================
-// GET ANIMATIONS
-// ============================================================
-
-function getAnimations(
-    face
-) {
-
-    if (
-        !face ||
-        !face.animations ||
-        typeof face.animations !==
-        "object"
-    ) {
-
-        return [];
-    }
-
-    return Object.keys(
-        face.animations
-    );
-}
-
-
-// ============================================================
-// CURRENT ANIMATION
-// ============================================================
-
-function getCurrentAnimation() {
-
-    if (
-        !selectedFace
-    ) {
-
-        return null;
-    }
-
-    if (
-        !selectedFace.animations
-    ) {
-
-        return null;
-    }
-
-    return selectedFace
-        .animations[
-            selectedAnimationName
-        ] || null;
-}
-
-
-// ============================================================
-// CURRENT FRAME
-// ============================================================
-
-function getCurrentFrame() {
-
-    const animation =
-        getCurrentAnimation();
-
-    if (
-        !animation ||
-        !Array.isArray(
-            animation.frames
-        ) ||
-        animation.frames.length === 0
-    ) {
-
-        return blankFrame();
-    }
-
-    const index =
-        Math.max(
-            0,
-            Math.min(
-                selectedFrameIndex,
-                animation.frames.length - 1
-            )
-        );
-
-    return animation.frames[index];
-}
-
-
-// ============================================================
-// BLANK FRAME
-// ============================================================
-
-function blankFrame() {
-
-    const frame = [];
-
-    for (
-        let y = 0;
-        y < 32;
-        y++
-    ) {
-
-        const row = [];
-
-        for (
-            let x = 0;
-            x < 64;
-            x++
-        ) {
-
-            row.push(
-                [0, 0, 0]
-            );
         }
 
-        frame.push(
-            row
-        );
+    });
+
+
+    const titles = {
+
+        home: [
+            "Protogen Control",
+            connected
+                ? "Your Protogen is ready"
+                : "Connect your Protogen to begin"
+        ],
+
+        faces: [
+            "Face Library",
+            "Browse your saved faces"
+        ],
+
+        control: [
+            "Control Panel",
+            "Control your connected Protogen"
+        ],
+
+        manual: [
+            "Manual Select",
+            "Choose a face manually"
+        ],
+
+        camera: [
+            "Camera Expressions",
+            "Expression detection"
+        ],
+
+        upload: [
+            "Upload Project",
+            "Upload your faces.json to the cloud"
+        ]
+
+    };
+
+
+    if (titles[page]) {
+
+        document.getElementById("pageTitle").textContent =
+            titles[page][0];
+
+        document.getElementById("pageSubtitle").textContent =
+            titles[page][1];
+
     }
 
-    return frame;
 }
 
 
-// ============================================================
-// NORMALIZE FRAME
-// ============================================================
+/* =========================================================
+   NAV BUTTONS
+   ========================================================= */
 
-function normalizeFrame(
-    frame
-) {
+document.addEventListener("click", event => {
 
-    const output =
-        blankFrame();
+    const button = event.target.closest("[data-page]");
+
+    if (!button) return;
+
+    const page = button.dataset.page;
 
     if (
-        !Array.isArray(frame)
+        button.classList.contains("connected-only") &&
+        !connected
     ) {
 
-        return output;
+        return;
+
+    }
+
+    showPage(page);
+
+});
+
+
+/* =========================================================
+   CONNECTION UI
+   ========================================================= */
+
+function setConnectionState(state, name = "Protogen") {
+
+    connected = state === "connected";
+
+    const statusDot =
+        document.getElementById("statusDot");
+
+    const topStatusDot =
+        document.getElementById("topStatusDot");
+
+    const statusText =
+        document.getElementById("statusText");
+
+    const topStatus =
+        document.getElementById("topStatus");
+
+    const deviceName =
+        document.getElementById("deviceName");
+
+    const welcomeName =
+        document.getElementById("welcomeName");
+
+    const connectionPanel =
+        document.getElementById("connectionPanel");
+
+    const connectedPanel =
+        document.getElementById("connectedPanel");
+
+
+    statusDot.className = "status-dot";
+
+    topStatusDot.className = "status-dot";
+
+
+    if (state === "connected") {
+
+        statusDot.classList.add("green");
+
+        topStatusDot.classList.add("green");
+
+        statusText.textContent = "Connected";
+
+        topStatus.textContent = "Connected";
+
+        deviceName.textContent = name;
+
+        welcomeName.textContent = name;
+
+        connectionPanel.classList.add("hidden");
+
+        connectedPanel.classList.remove("hidden");
+
+        document
+            .querySelectorAll(".connected-only")
+            .forEach(element => {
+                element.style.display = "";
+            });
+
     }
 
 
-    const height =
-        Math.min(
-            32,
-            frame.length
+    else if (state === "viewing") {
+
+        statusDot.classList.add("orange");
+
+        topStatusDot.classList.add("orange");
+
+        statusText.textContent = "Viewing mode";
+
+        topStatus.textContent = "Viewing mode";
+
+        deviceName.textContent = "No Protogen";
+
+        connectionPanel.classList.remove("hidden");
+
+        connectedPanel.classList.add("hidden");
+
+    }
+
+
+    else {
+
+        statusDot.classList.add("red");
+
+        topStatusDot.classList.add("red");
+
+        statusText.textContent = "Not connected";
+
+        topStatus.textContent = "Not connected";
+
+        deviceName.textContent = "No Protogen";
+
+        connectionPanel.classList.remove("hidden");
+
+        connectedPanel.classList.add("hidden");
+
+    }
+
+}
+
+
+/* =========================================================
+   DEFAULT STATE
+   ========================================================= */
+
+setConnectionState("viewing");
+
+
+/* =========================================================
+   LOAD LOCAL FACES.JSON
+   ========================================================= */
+
+async function loadLocalFaces() {
+
+    try {
+
+        const response = await fetch("faces.json", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+
+            throw new Error("faces.json not found");
+
+        }
+
+        const data = await response.json();
+
+        processFaceData(data);
+
+        console.log(
+            "Loaded faces.json:",
+            faces.length,
+            "faces"
         );
+
+    }
+
+    catch (error) {
+
+        console.log(
+            "No local faces.json:",
+            error.message
+        );
+
+        await loadCloudFaces();
+
+    }
+
+}
+
+
+/* =========================================================
+   LOAD CLOUD FACES
+   ========================================================= */
+
+async function loadCloudFaces() {
+
+    try {
+
+        const rows = await supabaseRequest(
+            "face_projects?select=*&order=created_at.desc&limit=1"
+        );
+
+        if (!rows || !rows.length) {
+
+            showNoFaces();
+
+            return;
+
+        }
+
+        const project = rows[0];
+
+        processFaceData(project.data);
+
+        console.log(
+            "Loaded cloud project:",
+            project.name
+        );
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Cloud loading failed:",
+            error
+        );
+
+        showNoFaces();
+
+    }
+
+}
+
+
+/* =========================================================
+   PROCESS FACE DATA
+   ========================================================= */
+
+function processFaceData(data) {
+
+    /*
+       Supports several possible faces.json layouts.
+
+       Example:
+
+       {
+           "faces": [
+               {
+                   "name": "Idle",
+                   "pixels": [...]
+               }
+           ]
+       }
+
+       OR:
+
+       {
+           "Idle": {...},
+           "Happy": {...}
+       }
+    */
+
+
+    if (!data) {
+
+        faces = [];
+
+        renderFaces();
+
+        return;
+
+    }
+
+
+    if (Array.isArray(data)) {
+
+        faces = data;
+
+    }
+
+    else if (Array.isArray(data.faces)) {
+
+        faces = data.faces;
+
+    }
+
+    else if (typeof data.faces === "object") {
+
+        faces = Object.entries(data.faces)
+            .map(([name, value]) => {
+
+                return {
+                    name,
+                    ...value
+                };
+
+            });
+
+    }
+
+    else {
+
+        faces = Object.entries(data)
+            .filter(([key, value]) => {
+
+                return (
+                    typeof value === "object" &&
+                    value !== null
+                );
+
+            })
+            .map(([name, value]) => {
+
+                return {
+                    name,
+                    ...value
+                };
+
+            });
+
+    }
+
+
+    faces = faces.map((face, index) => {
+
+        return {
+            ...face,
+
+            name:
+                face.name ||
+                face.Name ||
+                `Face ${index + 1}`
+
+        };
+
+    });
+
+
+    renderFaces();
+
+    renderManualFaces();
+
+    if (faces.length > 0) {
+
+        setCurrentFace(faces[0]);
+
+    }
+
+}
+
+
+/* =========================================================
+   NO FACES
+   ========================================================= */
+
+function showNoFaces() {
+
+    document.getElementById("faceGrid").innerHTML = `
+
+        <div class="loading-card">
+
+            No faces found.
+
+            <br><br>
+
+            Put your faces.json beside index.html
+            or upload a project to the cloud.
+
+        </div>
+
+    `;
+
+    document.getElementById("manualFaceGrid").innerHTML = `
+
+        <div class="loading-card">
+
+            No faces available.
+
+        </div>
+
+    `;
+
+}
+
+
+/* =========================================================
+   FIND PIXEL DATA
+   ========================================================= */
+
+function getPixelData(face) {
+
+    if (Array.isArray(face.pixels)) {
+
+        return face.pixels;
+
+    }
+
+    if (Array.isArray(face.leds)) {
+
+        return face.leds;
+
+    }
+
+    if (Array.isArray(face.data)) {
+
+        return face.data;
+
+    }
+
+    if (Array.isArray(face.matrix)) {
+
+        return face.matrix;
+
+    }
+
+    return null;
+
+}
+
+
+/* =========================================================
+   CREATE LED PREVIEW
+   ========================================================= */
+
+function createLedPreview(face, size = "normal") {
+
+    const container =
+        document.createElement("div");
+
+    container.className =
+        `led-preview ${size}`;
+
+    const data = getPixelData(face);
+
+
+    if (!data) {
+
+        container.innerHTML = `
+
+            <div style="
+                color:#596575;
+                font-size:11px;
+                text-align:center;
+            ">
+                LED data unavailable
+            </div>
+
+        `;
+
+        return container;
+
+    }
+
+
+    let rows = [];
+
+    let width = 16;
+
+    let height = 8;
+
+
+    /*
+       2D array:
+
+       [
+          [0,1,0],
+          [1,1,1]
+       ]
+    */
+
+    if (
+        Array.isArray(data[0])
+    ) {
+
+        rows = data;
+
+        height = rows.length;
+
+        width = Math.max(
+            ...rows.map(row => row.length)
+        );
+
+    }
+
+
+    /*
+       Flat array.
+    */
+
+    else {
+
+        width =
+            face.width ||
+            face.cols ||
+            16;
+
+        height =
+            face.height ||
+            face.rows ||
+            Math.ceil(
+                data.length / width
+            );
+
+        for (
+            let y = 0;
+            y < height;
+            y++
+        ) {
+
+            rows.push(
+                data.slice(
+                    y * width,
+                    (y + 1) * width
+                )
+            );
+
+        }
+
+    }
+
+
+    const matrix =
+        document.createElement("div");
+
+    matrix.className =
+        "led-matrix";
+
+
+    matrix.style.gridTemplateColumns =
+        `repeat(${width}, 1fr)`;
 
 
     for (
@@ -388,23 +664,6 @@ function normalizeFrame(
         y++
     ) {
 
-        if (
-            !Array.isArray(
-                frame[y]
-            )
-        ) {
-
-            continue;
-        }
-
-
-        const width =
-            Math.min(
-                64,
-                frame[y].length
-            );
-
-
         for (
             let x = 0;
             x < width;
@@ -412,1853 +671,568 @@ function normalizeFrame(
         ) {
 
             const pixel =
-                frame[y][x];
+                document.createElement("div");
+
+            pixel.className =
+                "led-pixel";
+
+
+            const value =
+                rows[y]?.[x];
 
 
             if (
-                !Array.isArray(
-                    pixel
-                ) ||
-                pixel.length < 3
+                value === 1 ||
+                value === true ||
+                value === "1" ||
+                value === "#" ||
+                value === "on"
             ) {
 
-                continue;
+                pixel.classList.add("on");
+
             }
 
 
-            output[y][x] = [
+            matrix.appendChild(pixel);
 
-                clampColor(
-                    pixel[0]
-                ),
-
-                clampColor(
-                    pixel[1]
-                ),
-
-                clampColor(
-                    pixel[2]
-                )
-
-            ];
         }
+
     }
 
-    return output;
+
+    container.appendChild(matrix);
+
+    return container;
+
 }
 
 
-// ============================================================
-// COLOR
-// ============================================================
+/* =========================================================
+   RENDER FACE LIBRARY
+   ========================================================= */
 
-function clampColor(
-    value
-) {
+function renderFaces() {
 
-    const number =
-        Number(value);
+    const grid =
+        document.getElementById("faceGrid");
 
-    if (
-        !Number.isFinite(
-            number
-        )
-    ) {
 
-        return 0;
-    }
+    if (!faces.length) {
 
-    return Math.max(
-        0,
-        Math.min(
-            255,
-            Math.round(number)
-        )
-    );
-}
-
-
-// ============================================================
-// DRAW PIXELS
-// ============================================================
-
-function drawPanel(
-    canvas,
-    frame,
-    mirrored
-) {
-
-    const ctx =
-        canvas.getContext(
-            "2d"
-        );
-
-
-    const width =
-        canvas.width;
-
-    const height =
-        canvas.height;
-
-
-    ctx.fillStyle =
-        "#000000";
-
-    ctx.fillRect(
-        0,
-        0,
-        width,
-        height
-    );
-
-
-    const pixels =
-        normalizeFrame(
-            frame
-        );
-
-
-    /*
-    Make each LED pixel large enough
-    to clearly look like an actual
-    pixel display.
-    */
-
-    const pixelWidth =
-        width / 64;
-
-    const pixelHeight =
-        height / 32;
-
-
-    for (
-        let y = 0;
-        y < 32;
-        y++
-    ) {
-
-        for (
-            let x = 0;
-            x < 64;
-            x++
-        ) {
-
-            const sourceX =
-                mirrored
-                    ? 63 - x
-                    : x;
-
-
-            const pixel =
-                pixels[y][sourceX];
-
-
-            const r =
-                pixel[0];
-
-            const g =
-                pixel[1];
-
-            const b =
-                pixel[2];
-
-
-            if (
-                r === 0 &&
-                g === 0 &&
-                b === 0
-            ) {
-
-                continue;
-            }
-
-
-            ctx.fillStyle =
-                `rgb(${r},${g},${b})`;
-
-
-            ctx.fillRect(
-
-                x * pixelWidth,
-
-                y * pixelHeight,
-
-                Math.ceil(
-                    pixelWidth
-                ),
-
-                Math.ceil(
-                    pixelHeight
-                )
-
-            );
-        }
-    }
-
-
-    /*
-    Grid lines make it visually
-    similar to the actual editor.
-    */
-
-    ctx.strokeStyle =
-        "rgba(38,38,38,0.35)";
-
-    ctx.lineWidth = 1;
-
-
-    for (
-        let x = 0;
-        x <= 64;
-        x++
-    ) {
-
-        const px =
-            x * pixelWidth;
-
-        ctx.beginPath();
-
-        ctx.moveTo(
-            px,
-            0
-        );
-
-        ctx.lineTo(
-            px,
-            height
-        );
-
-        ctx.stroke();
-    }
-
-
-    for (
-        let y = 0;
-        y <= 32;
-        y++
-    ) {
-
-        const py =
-            y * pixelHeight;
-
-        ctx.beginPath();
-
-        ctx.moveTo(
-            0,
-            py
-        );
-
-        ctx.lineTo(
-            width,
-            py
-        );
-
-        ctx.stroke();
-    }
-}
-
-
-// ============================================================
-// DRAW SELECTED PREVIEW
-// ============================================================
-
-function drawSelectedPreview() {
-
-    if (
-        !selectedFace
-    ) {
+        showNoFaces();
 
         return;
+
     }
 
 
-    const frame =
-        getCurrentFrame();
+    grid.innerHTML = "";
 
 
-    drawPanel(
-        $("left-canvas"),
-        frame,
-        false
-    );
+    faces.forEach(face => {
+
+        const card =
+            document.createElement("div");
+
+        card.className =
+            "face-card";
 
 
-    drawPanel(
-        $("right-canvas"),
-        frame,
-        true
-    );
-
-
-    updateMiniPreview(
-        frame
-    );
-}
-
-
-// ============================================================
-// MINI PREVIEW
-// ============================================================
-
-function updateMiniPreview(
-    frame
-) {
-
-    const container =
-        $("current-mini");
-
-    container.innerHTML =
-        "";
-
-
-    const canvas =
-        document.createElement(
-            "canvas"
+        card.appendChild(
+            createLedPreview(face)
         );
 
 
-    canvas.width =
-        320;
+        const name =
+            document.createElement("div");
 
-    canvas.height =
-        160;
+        name.className =
+            "face-name";
 
-
-    drawPanel(
-        canvas,
-        frame,
-        false
-    );
+        name.textContent =
+            face.name;
 
 
-    container.appendChild(
-        canvas
-    );
-}
+        card.appendChild(name);
 
 
-// ============================================================
-// RENDER FACE LIST
-// ============================================================
+        if (face.description) {
 
-function renderFaceList(
-    filter = ""
-) {
+            const description =
+                document.createElement("div");
 
-    const container =
-        $("face-list");
+            description.className =
+                "face-description";
 
-    container.innerHTML =
-        "";
+            description.textContent =
+                face.description;
 
+            card.appendChild(description);
 
-    const names =
-        getFaceNames();
-
-
-    const query =
-        filter
-            .trim()
-            .toLowerCase();
-
-
-    const filtered =
-        names.filter(
-            name =>
-                name
-                    .toLowerCase()
-                    .includes(query)
-        );
-
-
-    $("face-count")
-        .textContent =
-        filtered.length;
-
-
-    if (
-        filtered.length === 0
-    ) {
-
-        const empty =
-            document.createElement(
-                "div"
-            );
-
-        empty.className =
-            "loading";
-
-        empty.textContent =
-            names.length === 0
-                ? "No faces in cloud."
-                : "No matching faces.";
-
-        container.appendChild(
-            empty
-        );
-
-        return;
-    }
-
-
-    filtered.forEach(
-        (name, index) => {
-
-            const button =
-                document.createElement(
-                    "button"
-                );
-
-
-            button.className =
-                "face-item";
-
-
-            if (
-                name ===
-                selectedFaceName
-            ) {
-
-                button.classList.add(
-                    "selected"
-                );
-            }
-
-
-            const number =
-                document.createElement(
-                    "span"
-                );
-
-            number.className =
-                "face-index";
-
-            number.textContent =
-                String(
-                    index + 1
-                ).padStart(
-                    2,
-                    "0"
-                );
-
-
-            const label =
-                document.createElement(
-                    "span"
-                );
-
-            label.textContent =
-                name;
-
-
-            button.appendChild(
-                number
-            );
-
-            button.appendChild(
-                label
-            );
-
-
-            button.addEventListener(
-                "click",
-                () => {
-
-                    selectFace(
-                        name
-                    );
-
-                }
-            );
-
-
-            container.appendChild(
-                button
-            );
         }
-    );
+
+
+        card.addEventListener(
+            "click",
+            () => openFace(face)
+        );
+
+
+        grid.appendChild(card);
+
+    });
+
 }
 
 
-// ============================================================
-// SELECT FACE
-// ============================================================
+/* =========================================================
+   MANUAL FACE GRID
+   ========================================================= */
 
-function selectFace(
-    name
-) {
+function renderManualFaces() {
 
-    selectedFaceName =
-        name;
-
-    selectedFace =
-        getFace(
-            name
+    const grid =
+        document.getElementById(
+            "manualFaceGrid"
         );
 
 
-    if (
-        !selectedFace
-    ) {
-
-        return;
-    }
+    grid.innerHTML = "";
 
 
-    const animations =
-        getAnimations(
-            selectedFace
+    faces.forEach(face => {
+
+        const card =
+            document.createElement("div");
+
+        card.className =
+            "face-card";
+
+
+        card.appendChild(
+            createLedPreview(face)
         );
 
 
-    /*
-    Prefer Idle if it exists.
-    */
+        const name =
+            document.createElement("div");
 
-    const idle =
-        animations.find(
-            animation =>
-                animation
-                    .toLowerCase() ===
-                "idle"
-        );
+        name.className =
+            "face-name";
 
+        name.textContent =
+            face.name;
 
-    selectedAnimationName =
-        idle ||
-        animations[0] ||
-        null;
 
+        card.appendChild(name);
 
-    selectedFrameIndex =
-        0;
 
-
-    $("selected-face-name")
-        .textContent =
-        name;
-
-
-    $("selected-animation-name")
-        .textContent =
-        "Animation: " +
-        (
-            selectedAnimationName ||
-            "None"
-        );
-
-
-    renderFaceList(
-        $("face-search").value
-    );
-
-
-    renderAnimations();
-
-    drawSelectedPreview();
-
-
-    showScreen(
-        "preview-screen"
-    );
-
-
-    if (
-        connected
-    ) {
-
-        setStatus(
-            "connected"
-        );
-
-    } else {
-
-        setStatus(
-            "viewing"
-        );
-    }
-}
-
-
-// ============================================================
-// RENDER ANIMATIONS
-// ============================================================
-
-function renderAnimations() {
-
-    const container =
-        $("animation-list");
-
-    container.innerHTML =
-        "";
-
-
-    if (
-        !selectedFace
-    ) {
-
-        return;
-    }
-
-
-    const animations =
-        getAnimations(
-            selectedFace
-        );
-
-
-    animations.forEach(
-        name => {
-
-            const button =
-                document.createElement(
-                    "button"
-                );
-
-
-            button.className =
-                "animation-button";
-
-
-            if (
-                name ===
-                selectedAnimationName
-            ) {
-
-                button.classList.add(
-                    "active"
-                );
-            }
-
-
-            const animation =
-                selectedFace
-                    .animations[
-                        name
-                    ];
-
-
-            const frameCount =
-                Array.isArray(
-                    animation.frames
-                )
-                    ? animation.frames.length
-                    : 0;
-
-
-            button.textContent =
-                name +
-                " [" +
-                frameCount +
-                "]";
-
-
-            button.addEventListener(
-                "click",
-                () => {
-
-                    selectedAnimationName =
-                        name;
-
-                    selectedFrameIndex =
-                        0;
-
-                    $("selected-animation-name")
-                        .textContent =
-                        "Animation: " +
-                        name;
-
-                    renderAnimations();
-
-                    drawSelectedPreview();
-                }
-            );
-
-
-            container.appendChild(
-                button
-            );
-        }
-    );
-}
-
-
-// ============================================================
-// MANUAL LIST
-// ============================================================
-
-function renderManualList() {
-
-    const container =
-        $("manual-list");
-
-    container.innerHTML =
-        "";
-
-
-    for (
-        const name of
-        getFaceNames()
-    ) {
-
-        const button =
-            document.createElement(
-                "button"
-            );
-
-
-        button.className =
-            "manual-face";
-
-
-        button.textContent =
-            name;
-
-
-        button.addEventListener(
+        card.addEventListener(
             "click",
             () => {
 
-                sendFaceToESP(
-                    name
-                );
+                setCurrentFace(face);
+
+                sendFaceToProtogen(face);
+
             }
         );
 
 
-        container.appendChild(
-            button
-        );
-    }
+        grid.appendChild(card);
+
+    });
+
 }
 
 
-// ============================================================
-// SEND FACE
-// ============================================================
+/* =========================================================
+   CURRENT FACE
+   ========================================================= */
 
-function sendFaceToESP(
-    name
-) {
+function setCurrentFace(face) {
 
-    if (
-        !connected
-    ) {
+    if (!face) return;
 
-        toast(
-            "Protogen is not connected."
-        );
-
-        return;
-    }
+    currentFace = face;
 
 
-    const face =
-        getFace(
-            name
+    document.getElementById(
+        "currentFaceName"
+    ).textContent =
+        face.name;
+
+
+    const currentPreview =
+        document.getElementById(
+            "currentFacePreview"
         );
 
 
-    if (
-        !face
-    ) {
+    currentPreview.innerHTML = "";
 
-        return;
-    }
-
-
-    const animations =
-        getAnimations(
-            face
-        );
-
-
-    const idle =
-        animations.find(
-            animation =>
-                animation
-                    .toLowerCase() ===
-                "idle"
-        );
-
-
-    /*
-    Select the face locally.
-    */
-
-    selectedFaceName =
-        name;
-
-    selectedFace =
-        face;
-
-    selectedAnimationName =
-        idle ||
-        animations[0] ||
-        null;
-
-    selectedFrameIndex =
-        0;
-
-
-    $("current-face")
-        .textContent =
-        name
-            .toUpperCase();
-
-
-    $("control-name")
-        .textContent =
-        protogenName
-            .toUpperCase();
-
-
-    renderFaceList();
-
-    renderAnimations();
-
-    drawSelectedPreview();
-
-
-    /*
-    ========================================================
-    ESP32 CONNECTION WILL GO HERE
-    ========================================================
-
-    Eventually this sends something like:
-
-    {
-        type: "face",
-        face: name,
-        animation: selectedAnimationName
-    }
-
-    over Bluetooth.
-
-    ========================================================
-    */
-
-
-    toast(
-        "Sent " +
-        name +
-        " to Protogen"
+    currentPreview.appendChild(
+        createLedPreview(face, "large")
     );
+
+
+    document.getElementById(
+        "cameraExpression"
+    ).textContent =
+        face.name;
+
+
+    const cameraPreview =
+        document.getElementById(
+            "cameraLedPreview"
+        );
+
+
+    cameraPreview.innerHTML = "";
+
+    cameraPreview.appendChild(
+        createLedPreview(face)
+    );
+
 }
 
 
-// ============================================================
-// LOAD CLOUD PROJECT
-// ============================================================
+/* =========================================================
+   FACE MODAL
+   ========================================================= */
 
-async function loadCloudProject() {
+function openFace(face) {
 
-    try {
-
-        if (
-            !SUPABASE_URL ||
-            !SUPABASE_KEY ||
-            SUPABASE_KEY.includes(
-                "PUT_YOUR"
-            )
-        ) {
-
-            throw new Error(
-                "Supabase key is not configured."
-            );
-        }
+    currentFace = face;
 
 
-        const url =
-            SUPABASE_URL +
-            "/rest/v1/" +
-            encodeURIComponent(
-                SUPABASE_TABLE
-            ) +
-            "?select=*";
+    document.getElementById(
+        "modalFaceName"
+    ).textContent =
+        face.name;
 
 
-        const response =
-            await fetch(
-                url,
-                {
-                    headers: {
-                        "apikey":
-                            SUPABASE_KEY,
-
-                        "Authorization":
-                            "Bearer " +
-                            SUPABASE_KEY
-                    }
-                }
-            );
+    const preview =
+        document.getElementById(
+            "modalLedPreview"
+        );
 
 
-        if (
-            !response.ok
-        ) {
+    preview.innerHTML = "";
 
-            throw new Error(
-                await response.text()
-            );
-        }
+    preview.appendChild(
+        createLedPreview(face, "huge")
+    );
 
 
-        const rows =
-            await response.json();
+    document
+        .getElementById("faceModal")
+        .classList.remove("hidden");
+
+}
 
 
-        /*
-        Support several common storage
-        layouts without changing the
-        project structure.
+document
+    .getElementById("closeModal")
+    .addEventListener(
+        "click",
+        () => {
 
-        A row may contain:
-
-        data = entire project
-
-        OR
-
-        project = entire project
-
-        OR
-
-        face / face_data = one face
-        */
-
-
-        let foundProject =
-            null;
-
-
-        for (
-            const row of
-            rows
-        ) {
-
-            const possible =
-                parseProjectValue(
-                    row.data
-                ) ||
-                parseProjectValue(
-                    row.project
-                ) ||
-                parseProjectValue(
-                    row.json
-                );
-
-
-            if (
-                possible &&
-                possible.faces
-            ) {
-
-                foundProject =
-                    possible;
-
-                break;
-            }
-        }
-
-
-        if (
-            foundProject
-        ) {
-
-            project =
-                foundProject;
-
-        } else {
-
-            /*
-            If every row is a face,
-            combine them.
-            */
-
-            const combined =
-                {};
-
-            for (
-                const row of
-                rows
-            ) {
-
-                const name =
-                    row.name ||
-                    row.face_name ||
-                    row.face;
-
-                const data =
-                    parseProjectValue(
-                        row.data
-                    ) ||
-                    parseProjectValue(
-                        row.face_data
-                    ) ||
-                    parseProjectValue(
-                        row.project
-                    );
-
-
-                if (
-                    name &&
-                    data
-                ) {
-
-                    if (
-                        data.animations
-                    ) {
-
-                        combined[name] =
-                            data;
-
-                    } else if (
-                        data.faces &&
-                        data.faces[name]
-                    ) {
-
-                        combined[name] =
-                            data.faces[name];
-                    }
-                }
-            }
-
-
-            if (
-                Object.keys(
-                    combined
-                ).length
-            ) {
-
-                project = {
-
-                    version: 2,
-
-                    faces:
-                        combined
-
-                };
-
-            } else {
-
-                throw new Error(
-                    "Cloud data was found, but no compatible faces were found."
-                );
-            }
-        }
-
-
-        const names =
-            getFaceNames();
-
-
-        if (
-            names.length
-        ) {
-
-            selectFace(
-                names[0]
-            );
+            document
+                .getElementById("faceModal")
+                .classList.add("hidden");
 
         }
+    );
 
 
-        renderFaceList();
+document
+    .querySelector(".modal-background")
+    .addEventListener(
+        "click",
+        () => {
 
-        renderManualList();
+            document
+                .getElementById("faceModal")
+                .classList.add("hidden");
+
+        }
+    );
 
 
-        toast(
-            names.length +
-            " faces loaded from cloud"
+document
+    .getElementById("useFaceButton")
+    .addEventListener(
+        "click",
+        () => {
+
+            if (!currentFace) return;
+
+            setCurrentFace(currentFace);
+
+            sendFaceToProtogen(currentFace);
+
+            document
+                .getElementById("faceModal")
+                .classList.add("hidden");
+
+        }
+    );
+
+
+/* =========================================================
+   MODE
+   ========================================================= */
+
+document
+    .getElementById("cameraModeButton")
+    .addEventListener(
+        "click",
+        () => setMode("camera")
+    );
+
+
+document
+    .getElementById("manualModeButton")
+    .addEventListener(
+        "click",
+        () => setMode("manual")
+    );
+
+
+function setMode(mode) {
+
+    currentMode = mode;
+
+
+    const cameraButton =
+        document.getElementById(
+            "cameraModeButton"
+        );
+
+    const manualButton =
+        document.getElementById(
+            "manualModeButton"
         );
 
 
-    } catch (error) {
-
-        console.error(
-            "Cloud error:",
-            error
-        );
+    cameraButton.classList.toggle(
+        "active",
+        mode === "camera"
+    );
 
 
-        project = {
-
-            version: 2,
-
-            faces: {}
-
-        };
+    manualButton.classList.toggle(
+        "active",
+        mode === "manual"
+    );
 
 
-        renderFaceList();
+    document.getElementById(
+        "modeText"
+    ).textContent =
+        mode === "camera"
+            ? "Camera mode active"
+            : "Manual mode active";
 
-        renderManualList();
 
+    sendModeToProtogen(mode);
 
-        toast(
-            "Cloud load failed — check config.js"
-        );
-    }
 }
 
 
-// ============================================================
-// PARSE PROJECT VALUE
-// ============================================================
+/* =========================================================
+   PROTOGEN COMMUNICATION PLACEHOLDER
+   ========================================================= */
 
-function parseProjectValue(
-    value
-) {
+function sendFaceToProtogen(face) {
 
-    if (
-        !value
-    ) {
+    console.log(
+        "SEND FACE TO ESP32:",
+        face.name,
+        face
+    );
 
-        return null;
-    }
+    /*
+       When your ESP32 is ready, this is where
+       Bluetooth/Web Bluetooth communication will go.
 
+       Example later:
 
-    if (
-        typeof value ===
-        "object"
-    ) {
+       bluetoothCharacteristic.writeValue(...)
+    */
 
-        return value;
-    }
-
-
-    if (
-        typeof value !==
-        "string"
-    ) {
-
-        return null;
-    }
-
-
-    try {
-
-        return JSON.parse(
-            value
-        );
-
-    } catch {
-
-        return null;
-    }
 }
 
 
-// ============================================================
-// UPLOAD MODAL
-// ============================================================
+function sendModeToProtogen(mode) {
 
-function openUpload() {
+    console.log(
+        "SEND MODE TO ESP32:",
+        mode
+    );
 
-    $("upload-modal")
-        .classList.remove(
-            "hidden"
-        );
-
-    $("pin-input")
-        .value =
-        "";
-
-    $("modal-message")
-        .textContent =
-        "";
-
-    $("upload-area")
-        .classList.add(
-            "hidden"
-        );
 }
 
 
-function closeUpload() {
+/* =========================================================
+   FILE PICKER
+   ========================================================= */
 
-    $("upload-modal")
-        .classList.add(
-            "hidden"
-        );
-}
-
-
-// ============================================================
-// PIN
-// ============================================================
-
-function unlockUpload() {
-
-    const pin =
-        $("pin-input")
-            .value;
-
-
-    if (
-        pin === "1010"
-    ) {
-
-        $("upload-area")
-            .classList.remove(
-                "hidden"
-            );
-
-        $("modal-message")
-            .textContent =
-            "Unlocked.";
-
-    } else {
-
-        $("modal-message")
-            .textContent =
-            "Incorrect passcode.";
-
-        $("upload-area")
-            .classList.add(
-                "hidden"
-            );
-    }
-}
-
-
-// ============================================================
-// PROJECT FILE
-// ============================================================
-
-$("project-file")
+document
+    .getElementById("faceFile")
     .addEventListener(
         "change",
-        async event => {
+        event => {
 
             const file =
-                event.target
-                    .files[0];
+                event.target.files[0];
+
+            selectedUploadFile =
+                file || null;
 
 
-            if (
-                !file
-            ) {
+            document.getElementById(
+                "fileName"
+            ).textContent =
+                file
+                    ? file.name
+                    : "Choose faces.json";
 
-                projectFile =
-                    null;
-
-                return;
-            }
-
-
-            try {
-
-                const text =
-                    await file.text();
-
-
-                const data =
-                    JSON.parse(
-                        text
-                    );
-
-
-                if (
-                    !data.faces
-                ) {
-
-                    throw new Error(
-                        "No faces object."
-                    );
-                }
-
-
-                projectFile =
-                    data;
-
-
-                const count =
-                    Object.keys(
-                        data.faces
-                    ).length;
-
-
-                $("upload-info")
-                    .textContent =
-                    file.name +
-                    " — " +
-                    count +
-                    " faces found.";
-
-
-            } catch (
-                error
-            ) {
-
-                projectFile =
-                    null;
-
-
-                $("upload-info")
-                    .textContent =
-                    "Invalid Protogen project.";
-            }
         }
     );
 
 
-// ============================================================
-// UPLOAD PROJECT
-// ============================================================
-
-async function uploadProject() {
-
-    if (
-        !projectFile
-    ) {
-
-        toast(
-            "Select a valid face.json first."
-        );
-
-        return;
-    }
-
-
-    try {
-
-        /*
-        This assumes your Supabase table
-        can store the complete project
-        in a JSON/JSONB column called data.
-
-        If your existing cloud table uses
-        a different schema, this section is
-        the only part that needs adapting.
-        */
-
-
-        const response =
-            await fetch(
-
-                SUPABASE_URL +
-                "/rest/v1/" +
-                SUPABASE_TABLE,
-
-                {
-
-                    method:
-                        "POST",
-
-                    headers: {
-
-                        "apikey":
-                            SUPABASE_KEY,
-
-                        "Authorization":
-                            "Bearer " +
-                            SUPABASE_KEY,
-
-                        "Content-Type":
-                            "application/json",
-
-                        "Prefer":
-                            "return=minimal"
-                    },
-
-
-                    body:
-                        JSON.stringify({
-
-                            name:
-                                "face.json",
-
-                            data:
-                                projectFile
-
-                        })
-                }
-            );
-
-
-        if (
-            !response.ok
-        ) {
-
-            throw new Error(
-                await response.text()
-            );
-        }
-
-
-        toast(
-            "Project uploaded to cloud."
-        );
-
-
-        closeUpload();
-
-
-        await loadCloudProject();
-
-
-    } catch (
-        error
-    ) {
-
-        console.error(
-            error
-        );
-
-
-        $("modal-message")
-            .textContent =
-            "Upload failed: " +
-            error.message;
-    }
-}
-
-
-// ============================================================
-// CONTROL MODE
-// ============================================================
-
-function setControlMode(
-    mode
-) {
-
-    controlMode =
-        mode;
-
-
-    $("camera-mode")
-        .classList.toggle(
-            "active",
-            mode === "camera"
-        );
-
-
-    $("manual-mode")
-        .classList.toggle(
-            "active",
-            mode === "manual"
-        );
-
-
-    if (
-        mode === "manual"
-    ) {
-
-        $("manual-section")
-            .classList.remove(
-                "hidden"
-            );
-
-        renderManualList();
-
-    } else {
-
-        $("manual-section")
-            .classList.add(
-                "hidden"
-            );
-    }
-
-
-    /*
-    Future ESP32 command:
-
-        setMode("camera")
-
-    or:
-
-        setMode("manual")
-
-    */
-
-
-    toast(
-        mode === "camera"
-            ? "Camera Expressions"
-            : "Manual Select"
-    );
-}
-
-
-// ============================================================
-// PROTOGEN NAME
-// ============================================================
-
-function loadProtogenName() {
-
-    $("name-input")
-        .value =
-        protogenName;
-
-
-    $("device-name")
-        .textContent =
-        connected
-            ? protogenName
-                .toUpperCase()
-            : "NO PROTOGEN CONNECTED";
-
-
-    $("control-name")
-        .textContent =
-        protogenName
-            .toUpperCase();
-}
-
-
-function saveProtogenName() {
-
-    const value =
-        $("name-input")
-            .value
-            .trim();
-
-
-    if (
-        value
-    ) {
-
-        protogenName =
-            value;
-
-
-        localStorage.setItem(
-            "protogenName",
-            protogenName
-        );
-    }
-
-
-    loadProtogenName();
-
-
-    /*
-    Future:
-
-    send name to ESP32
-    */
-
-
-    toast(
-        "Protogen name saved."
-    );
-}
-
-
-// ============================================================
-// DEMO CONNECTION
-// ============================================================
-
-function demoConnect() {
-
-    connected =
-        true;
-
-
-    setStatus(
-        "connected"
-    );
-
-
-    loadProtogenName();
-
-
-    showScreen(
-        "control-screen"
-    );
-
-
-    if (
-        selectedFaceName
-    ) {
-
-        $("current-face")
-            .textContent =
-            selectedFaceName
-                .toUpperCase();
-
-    }
-
-
-    toast(
-        "Test Protogen connected."
-    );
-}
-
-
-// ============================================================
-// DISCONNECT
-// ============================================================
-
-function disconnect() {
-
-    connected =
-        false;
-
-
-    setStatus(
-        "not-connected"
-    );
-
-
-    loadProtogenName();
-
-
-    showScreen(
-        "not-connected"
-    );
-
-
-    toast(
-        "Protogen disconnected."
-    );
-}
-
-
-// ============================================================
-// RANGE LABELS
-// ============================================================
-
-$("idle-time")
-    .addEventListener(
-        "input",
-        event => {
-
-            $("idle-value")
-                .textContent =
-                event.target.value +
-                "s";
-        }
-    );
-
-
-$("bored-time")
-    .addEventListener(
-        "input",
-        event => {
-
-            $("bored-value")
-                .textContent =
-                event.target.value +
-                "s";
-        }
-    );
-
-
-$("brightness")
-    .addEventListener(
-        "input",
-        event => {
-
-            $("brightness-value")
-                .textContent =
-                event.target.value +
-                "%";
-        }
-    );
-
-
-$("speed")
-    .addEventListener(
-        "input",
-        event => {
-
-            $("speed-value")
-                .textContent =
-                event.target.value +
-                "%";
-        }
-    );
-
-
-// ============================================================
-// EVENT HANDLERS
-// ============================================================
-
-$("face-search")
-    .addEventListener(
-        "input",
-        event => {
-
-            renderFaceList(
-                event.target.value
-            );
-        }
-    );
-
-
-$("view-faces-main")
-    .addEventListener(
-        "click",
-        () => {
-
-            showScreen(
-                "viewing-screen"
-            );
-
-            setStatus(
-                "viewing"
-            );
-        }
-    );
-
-
-$("view-mode-btn")
-    .addEventListener(
-        "click",
-        () => {
-
-            showScreen(
-                "viewing-screen"
-            );
-
-            setStatus(
-                "viewing"
-            );
-        }
-    );
-
-
-$("back-btn")
-    .addEventListener(
-        "click",
-        () => {
-
-            showScreen(
-                "viewing-screen"
-            );
-
-            setStatus(
-                connected
-                    ? "connected"
-                    : "viewing"
-            );
-        }
-    );
-
-
-$("send-face-btn")
-    .addEventListener(
-        "click",
-        () => {
-
-            if (
-                selectedFaceName
-            ) {
-
-                sendFaceToESP(
-                    selectedFaceName
-                );
-            }
-        }
-    );
-
-
-$("camera-mode")
-    .addEventListener(
-        "click",
-        () => {
-
-            setControlMode(
-                "camera"
-            );
-        }
-    );
-
-
-$("manual-mode")
-    .addEventListener(
-        "click",
-        () => {
-
-            setControlMode(
-                "manual"
-            );
-        }
-    );
-
-
-$("demo-connect")
-    .addEventListener(
-        "click",
-        demoConnect
-    );
-
-
-$("disconnect-btn")
-    .addEventListener(
-        "click",
-        disconnect
-    );
-
-
-$("upload-btn")
-    .addEventListener(
-        "click",
-        openUpload
-    );
-
-
-$("close-modal")
-    .addEventListener(
-        "click",
-        closeUpload
-    );
-
-
-$("unlock-btn")
-    .addEventListener(
-        "click",
-        unlockUpload
-    );
-
-
-$("cloud-upload-btn")
+/* =========================================================
+   UPLOAD PROJECT
+   ========================================================= */
+
+document
+    .getElementById("uploadButton")
     .addEventListener(
         "click",
         uploadProject
     );
 
 
-$("save-name")
-    .addEventListener(
-        "click",
-        saveProtogenName
-    );
+async function uploadProject() {
+
+    const status =
+        document.getElementById(
+            "uploadStatus"
+        );
 
 
-// ============================================================
-// INITIALIZE
-// ============================================================
-
-async function init() {
-
-    loadProtogenName();
-
-    setStatus(
-        "not-connected"
-    );
+    status.textContent = "";
 
 
-    /*
-    Load cloud faces immediately so
-    the sidebar is populated as soon
-    as the site opens.
-    */
+    if (!selectedUploadFile) {
 
-    await loadCloudProject();
+        status.textContent =
+            "Choose your faces.json first.";
+
+        return;
+
+    }
 
 
-    /*
-    Default page.
-    */
+    const pin =
+        document.getElementById(
+            "uploadPin"
+        ).value;
 
-    showScreen(
-        "not-connected"
-    );
+
+    if (pin !== "1010") {
+
+        status.textContent =
+            "Incorrect upload code.";
+
+        return;
+
+    }
+
+
+    try {
+
+        status.textContent =
+            "Reading faces.json...";
+
+
+        const text =
+            await selectedUploadFile.text();
+
+
+        const data =
+            JSON.parse(text);
+
+
+        status.textContent =
+            "Uploading to cloud...";
+
+
+        await supabaseRequest(
+            "face_projects",
+            {
+                method: "POST",
+
+                headers: {
+                    "Prefer": "return=minimal"
+                },
+
+                body: JSON.stringify({
+
+                    name:
+                        selectedUploadFile.name,
+
+                    data: data
+
+                })
+
+            }
+        );
+
+
+        status.textContent =
+            "✓ Project uploaded successfully.";
+
+
+        processFaceData(data);
+
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        status.textContent =
+            "Upload failed: " +
+            error.message;
+
+    }
+
 }
 
 
-init();
+/* =========================================================
+   RELOAD
+   ========================================================= */
+
+document
+    .getElementById("reloadFaces")
+    .addEventListener(
+        "click",
+        async () => {
+
+            await loadLocalFaces();
+
+        }
+    );
+
+
+/* =========================================================
+   START
+   ========================================================= */
+
+loadLocalFaces();
