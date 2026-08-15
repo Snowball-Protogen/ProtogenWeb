@@ -66,8 +66,8 @@ function installPreviewSizing() {
         #currentFacePreview,
         #cameraPreview,
         #modalPreview {
-            width:100%;
-            max-width:100%;
+            width:30%;
+            max-width:30%;
             box-sizing:border-box;
             display:flex;
             align-items:center;
@@ -83,8 +83,8 @@ function installPreviewSizing() {
             display:block;
             width:100%;
             height:auto;
-            max-width:100%;
-            max-height:100%;
+            max-width:30%;
+            max-height:30%;
             aspect-ratio:64 / 32;
             object-fit:contain;
             image-rendering:pixelated;
