@@ -6,6 +6,7 @@
 
 let faces = [];
 let currentFace = null;
+
 let selectedFile = null;
 let connected = false;
 let currentMode = "camera";
@@ -19,7 +20,9 @@ function $(id) {
     return document.getElementById(id);
 }
 
+
 function safeOn(id, event, callback) {
+
     const element = $(id);
 
     if (!element) {
@@ -27,275 +30,117 @@ function safeOn(id, event, callback) {
         return;
     }
 
-    element.addEventListener(event, callback);
+    element.addEventListener(
+        event,
+        callback
+    );
 }
 
 
 /* =========================================================
-   FIXED PREVIEW SIZING
+   PREVIEW SIZING
    ========================================================= */
 
 function installPreviewSizing() {
 
-    if ($("protogen-preview-sizing")) {
+    if (
+        document.getElementById(
+            "protogen-preview-sizing"
+        )
+    ) {
         return;
     }
 
-    const style = document.createElement("style");
+    const style =
+        document.createElement("style");
 
-    style.id = "protogen-preview-sizing";
+    style.id =
+        "protogen-preview-sizing";
 
     style.textContent = `
-
-        /* -----------------------------------------------
-           IMPORTANT:
-           Normal website images are NOT forced to 64:32.
-           ----------------------------------------------- */
-
-        img {
-            max-width: 100%;
-            height: auto;
-        }
-
-
-        /* -----------------------------------------------
-           Actual face preview
-           ----------------------------------------------- */
-
-        .face-card-preview {
-            width: 100%;
-            max-width: 100%;
-            box-sizing: border-box;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            overflow: hidden;
-        }
-
-
-        /* -----------------------------------------------
-           Actual LED preview
-           ----------------------------------------------- */
-
-        .protogen-led-preview {
-
-            width: 100%;
-            max-width: 520px;
-
-            aspect-ratio: 64 / 32;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            overflow: hidden;
-
-            box-sizing: border-box;
-
-            background: #050505;
-        }
-
-
-        /* -----------------------------------------------
-           LED matrix
-           ----------------------------------------------- */
-
-        .protogen-led-preview .led-matrix {
-
-            width: 100% !important;
-            height: 100% !important;
-
-            max-width: 100%;
-            max-height: 100%;
-
-            display: grid;
-
-            box-sizing: border-box;
-        }
-
-
-        /* -----------------------------------------------
-           Individual LED
-           ----------------------------------------------- */
-
-        .protogen-led-preview .led-pixel {
-
-            width: 100% !important;
-            height: 100% !important;
-
-            min-width: 0;
-            min-height: 0;
-
-            aspect-ratio: 1 / 1;
-
-            box-sizing: border-box;
-        }
-
-
-        /* -----------------------------------------------
-           Current face / camera preview
-           ----------------------------------------------- */
-
+        .face-card-preview,
+        .face-preview,
+        .led-preview,
+        .preview,
+        .asset-preview,
         #currentFacePreview,
         #cameraPreview,
         #modalPreview {
-
-            width: 100%;
-            max-width: 520px;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            overflow: hidden;
+            width:100%;
+            max-width:100%;
+            box-sizing:border-box;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            overflow:hidden;
         }
 
-
-        /* -----------------------------------------------
-           Face cards
-           ----------------------------------------------- */
-
-        .face-card {
-
-            width: 100%;
-            max-width: 300px;
-
-            box-sizing: border-box;
-
-            overflow: hidden;
+        .face-card-preview img,
+        .face-preview img,
+        .led-preview img,
+        .preview img,
+        .asset-preview img {
+            display:block;
+            width:100%;
+            height:auto;
+            max-width:100%;
+            max-height:100%;
+            aspect-ratio:64 / 32;
+            object-fit:contain;
+            image-rendering:pixelated;
+            image-rendering:crisp-edges;
         }
 
-
-        /* -----------------------------------------------
-           Do NOT resize normal GUI icons
-           ----------------------------------------------- */
-
-        .sidebar img,
-        .nav img,
-        .logo img,
-        .setup-card img,
-        .instruction-card img,
-        .step-card img {
-
-            width: auto !important;
-            height: auto !important;
-
-            max-width: 100% !important;
-            max-height: 180px !important;
-
-            aspect-ratio: auto !important;
-
-            object-fit: contain !important;
+        .protogen-led-preview {
+            width:100%;
+            max-width:640px;
+            aspect-ratio:64 / 32;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            overflow:hidden;
+            box-sizing:border-box;
         }
 
-
-        /* -----------------------------------------------
-           Bluetooth icon specifically
-           ----------------------------------------------- */
-
-        img[src*="bluetooth"] {
-
-            width: auto !important;
-            height: auto !important;
-
-            max-width: 150px !important;
-            max-height: 150px !important;
-
-            aspect-ratio: auto !important;
-
-            object-fit: contain !important;
+        .protogen-led-preview .led-matrix {
+            width:100% !important;
+            height:100% !important;
+            max-width:100%;
+            max-height:100%;
+            display:grid;
+            box-sizing:border-box;
         }
 
-
-        /* -----------------------------------------------
-           Power / status icons
-           ----------------------------------------------- */
-
-        img[src*="power"],
-        img[src*="connected"],
-        img[src*="disconnected"] {
-
-            width: auto !important;
-            height: auto !important;
-
-            max-width: 150px !important;
-            max-height: 150px !important;
-
-            aspect-ratio: auto !important;
-
-            object-fit: contain !important;
+        .protogen-led-preview .led-pixel {
+            width:100% !important;
+            height:100% !important;
+            min-width:0;
+            min-height:0;
+            aspect-ratio:1 / 1;
+            box-sizing:border-box;
         }
-
-
-        /* -----------------------------------------------
-           Logos
-           ----------------------------------------------- */
-
-        img[src*="logo"] {
-
-            width: auto !important;
-            height: auto !important;
-
-            max-width: 140px !important;
-            max-height: 140px !important;
-
-            aspect-ratio: auto !important;
-
-            object-fit: contain !important;
-        }
-
-
-        /* -----------------------------------------------
-           Mobile
-           ----------------------------------------------- */
-
-        @media (max-width: 800px) {
-
-            .protogen-led-preview {
-                max-width: 100%;
-            }
-
-            .face-card {
-                max-width: 280px;
-            }
-
-        }
-
     `;
 
     document.head.appendChild(style);
 }
 
 
-/* =========================================================
-   ONLY RESIZE ACTUAL LED IMAGES
-   ========================================================= */
-
-function autoSizeProtogenImages(root = document) {
+function autoSizeProtogenImages(
+    root = document
+) {
 
     root
-        .querySelectorAll?.(
-            ".face-card-preview img, " +
-            ".protogen-led-preview img, " +
-            "#currentFacePreview img, " +
-            "#cameraPreview img, " +
-            "#modalPreview img"
-        )
+        .querySelectorAll?.("img")
         .forEach(img => {
 
-            img.style.width = "auto";
+            img.style.width = "100%";
             img.style.height = "auto";
-
             img.style.maxWidth = "100%";
             img.style.maxHeight = "100%";
-
             img.style.aspectRatio = "64 / 32";
-
             img.style.objectFit = "contain";
-
             img.style.imageRendering = "pixelated";
+
         });
 }
 
@@ -345,7 +190,9 @@ function showPage(page) {
         .querySelectorAll(".page")
         .forEach(element => {
 
-            element.classList.remove("active");
+            element.classList.remove(
+                "active"
+            );
 
         });
 
@@ -365,7 +212,9 @@ function showPage(page) {
     }
 
 
-    target.classList.add("active");
+    target.classList.add(
+        "active"
+    );
 
 
     document
@@ -382,16 +231,22 @@ function showPage(page) {
 
     if (pageInfo[page]) {
 
-        if ($("pageTitle")) {
+        const title =
+            $("pageTitle");
 
-            $("pageTitle").textContent =
+        const subtitle =
+            $("pageSubtitle");
+
+        if (title) {
+
+            title.textContent =
                 pageInfo[page][0];
 
         }
 
-        if ($("pageSubtitle")) {
+        if (subtitle) {
 
-            $("pageSubtitle").textContent =
+            subtitle.textContent =
                 pageInfo[page][1];
 
         }
@@ -422,7 +277,8 @@ document.addEventListener(
         if (
             button.classList.contains(
                 "connected-only"
-            ) &&
+            )
+            &&
             !connected
         ) {
 
@@ -636,9 +492,7 @@ function setConnectionState(
 function faceName(face) {
 
     if (!face) {
-
         return "Unknown";
-
     }
 
     return (
@@ -658,45 +512,27 @@ function faceName(face) {
 function getPixels(face) {
 
     if (!face) {
-
         return null;
-
     }
 
 
-    if (
-        Array.isArray(face.pixels)
-    ) {
-
+    if (Array.isArray(face.pixels)) {
         return face.pixels;
-
     }
 
 
-    if (
-        Array.isArray(face.leds)
-    ) {
-
+    if (Array.isArray(face.leds)) {
         return face.leds;
-
     }
 
 
-    if (
-        Array.isArray(face.matrix)
-    ) {
-
+    if (Array.isArray(face.matrix)) {
         return face.matrix;
-
     }
 
 
-    if (
-        Array.isArray(face.data)
-    ) {
-
+    if (Array.isArray(face.data)) {
         return face.data;
-
     }
 
 
@@ -705,20 +541,28 @@ function getPixels(face) {
         typeof face.animations === "object"
     ) {
 
-        const firstAnimation =
+        const animations =
             Object.values(
                 face.animations
-            )[0];
+            );
 
 
-        if (
-            firstAnimation &&
-            Array.isArray(
-                firstAnimation.frames
-            )
+        for (
+            const animation
+            of animations
         ) {
 
-            return firstAnimation.frames[0];
+            if (
+                animation &&
+                Array.isArray(
+                    animation.frames
+                ) &&
+                animation.frames.length
+            ) {
+
+                return animation.frames[0];
+
+            }
 
         }
 
@@ -731,7 +575,7 @@ function getPixels(face) {
 
 
 /* =========================================================
-   PROCESS JSON
+   PROCESS FACE DATA
    ========================================================= */
 
 function processFaceData(data) {
@@ -743,7 +587,6 @@ function processFaceData(data) {
         renderAllFaces();
 
         return;
-
     }
 
 
@@ -857,7 +700,7 @@ function processFaceData(data) {
 
 
 /* =========================================================
-   LOCAL faces.json
+   LOCAL FACES
    ========================================================= */
 
 async function loadLocalFaces() {
@@ -884,7 +727,9 @@ async function loadLocalFaces() {
             await response.json();
 
 
-        processFaceData(data);
+        processFaceData(
+            data
+        );
 
 
         return true;
@@ -932,8 +777,14 @@ function getSupabaseConfig() {
 
 
     return {
-        url,
-        key
+        url:
+            String(url).replace(
+                /\/+$/,
+                ""
+            ),
+
+        key:
+            String(key).trim()
     };
 
 }
@@ -1020,12 +871,12 @@ async function supabaseRequest(
             message =
                 json.message ||
                 json.error ||
+                json.hint ||
                 text;
 
         }
 
         catch {
-
         }
 
 
@@ -1038,28 +889,494 @@ async function supabaseRequest(
 
 
     if (!text) {
+        return null;
+    }
+
+
+    try {
+
+        return JSON.parse(text);
+
+    }
+
+    catch {
+
+        return text;
+
+    }
+
+}
+
+
+/* =========================================================
+   SUPABASE TABLE CONFIGURATION
+   ========================================================= */
+
+/*
+   YOUR SUPABASE SCREENSHOT SHOWS:
+
+       protogen_project
+       face_projects
+
+   We use protogen_project FIRST.
+*/
+
+const CLOUD_TABLES = [
+
+    "protogen_project",
+
+    "face_projects"
+
+];
+
+
+/*
+   Possible JSON/data columns.
+*/
+
+const CLOUD_DATA_FIELDS = [
+
+    "project_data",
+    "data",
+    "faces_json",
+    "json_data",
+    "project_json",
+    "content",
+    "faces"
+
+];
+
+
+/*
+   Possible name columns.
+*/
+
+const CLOUD_NAME_FIELDS = [
+
+    "project_name",
+    "name",
+    "title",
+    "filename"
+
+];
+
+
+/* =========================================================
+   CLOUD VALUE PARSER
+   ========================================================= */
+
+function parseCloudValue(value) {
+
+    if (
+        value === null ||
+        value === undefined
+    ) {
 
         return null;
 
     }
 
 
-    return JSON.parse(text);
+    if (
+        typeof value === "object"
+    ) {
+
+        return value;
+
+    }
+
+
+    if (
+        typeof value === "string"
+    ) {
+
+        try {
+
+            return JSON.parse(value);
+
+        }
+
+        catch {
+
+            return null;
+
+        }
+
+    }
+
+
+    return null;
 
 }
 
 
 /* =========================================================
-   CLOUD LOAD
+   EXTRACT CLOUD PROJECT
+   ========================================================= */
+
+function extractCloudProject(row) {
+
+    if (
+        !row ||
+        typeof row !== "object"
+    ) {
+
+        return null;
+
+    }
+
+
+    /*
+       First try known JSON columns.
+    */
+
+    for (
+        const field
+        of CLOUD_DATA_FIELDS
+    ) {
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                row,
+                field
+            )
+        ) {
+
+            const parsed =
+                parseCloudValue(
+                    row[field]
+                );
+
+
+            if (parsed) {
+
+                return parsed;
+
+            }
+
+        }
+
+    }
+
+
+    /*
+       If the row itself contains faces,
+       use it directly.
+    */
+
+    if (
+        row.faces &&
+        typeof row.faces === "object"
+    ) {
+
+        return {
+
+            faces:
+                row.faces
+
+        };
+
+    }
+
+
+    if (
+        row.data &&
+        typeof row.data === "object"
+    ) {
+
+        return row.data;
+
+    }
+
+
+    return null;
+
+}
+
+
+/* =========================================================
+   LOAD FROM SUPABASE
    ========================================================= */
 
 async function loadCloudFaces() {
 
-    console.log(
-        "Cloud loading waiting for Supabase table configuration."
-    );
+    const status =
+        $("uploadStatus");
+
+
+    let lastError =
+        null;
+
+
+    for (
+        const table
+        of CLOUD_TABLES
+    ) {
+
+        try {
+
+            console.log(
+                "Trying Supabase table:",
+                table
+            );
+
+
+            const rows =
+                await supabaseRequest(
+                    `${table}?select=*`,
+                    {
+                        method: "GET"
+                    }
+                );
+
+
+            if (
+                !Array.isArray(rows)
+            ) {
+
+                continue;
+
+            }
+
+
+            for (
+                const row
+                of rows
+            ) {
+
+                const project =
+                    extractCloudProject(
+                        row
+                    );
+
+
+                if (project) {
+
+                    processFaceData(
+                        project
+                    );
+
+
+                    console.log(
+                        "Loaded faces from Supabase:",
+                        table
+                    );
+
+
+                    if (status) {
+
+                        status.textContent =
+                            `Cloud faces loaded from ${table}.`;
+
+                    }
+
+
+                    return true;
+
+                }
+
+            }
+
+        }
+
+        catch (error) {
+
+            lastError =
+                error;
+
+
+            console.warn(
+                `Could not load ${table}:`,
+                error.message
+            );
+
+        }
+
+    }
+
+
+    if (lastError) {
+
+        console.warn(
+            "Supabase cloud loading failed:",
+            lastError.message
+        );
+
+    }
+
 
     return false;
+
+}
+
+
+/* =========================================================
+   UPLOAD TO SUPABASE
+   ========================================================= */
+
+async function uploadToCloudTable(
+    table,
+    data
+) {
+
+    let lastError =
+        null;
+
+
+    /*
+       Try every likely column combination.
+
+       This means the code can work whether
+       your table uses project_data, data,
+       faces_json, etc.
+    */
+
+    const candidates = [];
+
+
+    for (
+        const dataField
+        of CLOUD_DATA_FIELDS
+    ) {
+
+        candidates.push({
+
+            [dataField]:
+                data
+
+        });
+
+
+        for (
+            const nameField
+            of CLOUD_NAME_FIELDS
+        ) {
+
+            candidates.push({
+
+                [nameField]:
+                    "faces.json",
+
+                [dataField]:
+                    data
+
+            });
+
+        }
+
+    }
+
+
+    for (
+        const payload
+        of candidates
+    ) {
+
+        try {
+
+            console.log(
+                "Trying upload:",
+                table,
+                payload
+            );
+
+
+            const result =
+                await supabaseRequest(
+                    table,
+                    {
+
+                        method:
+                            "POST",
+
+                        headers: {
+
+                            "Prefer":
+                                "return=representation"
+
+                        },
+
+                        body:
+                            JSON.stringify(
+                                payload
+                            )
+
+                    }
+                );
+
+
+            return result;
+
+        }
+
+        catch (error) {
+
+            lastError =
+                error;
+
+
+            const message =
+                String(
+                    error.message ||
+                    ""
+                ).toLowerCase();
+
+
+            /*
+               These errors mean the guessed
+               column doesn't exist.
+
+               Keep trying the next column.
+            */
+
+            const columnProblem =
+
+                message.includes(
+                    "column"
+                )
+
+                ||
+
+                message.includes(
+                    "schema cache"
+                )
+
+                ||
+
+                message.includes(
+                    "could not find"
+                )
+
+                ||
+
+                message.includes(
+                    "does not exist"
+                )
+
+                ||
+
+                message.includes(
+                    "not found"
+                );
+
+
+            if (!columnProblem) {
+
+                throw error;
+
+            }
+
+        }
+
+    }
+
+
+    throw (
+        lastError ||
+        new Error(
+            `No compatible columns were found in ${table}.`
+        )
+    );
 
 }
 
@@ -1069,6 +1386,10 @@ async function loadCloudFaces() {
    ========================================================= */
 
 async function loadFaces() {
+
+    /*
+       Local faces.json is preferred.
+    */
 
     const loaded =
         await loadLocalFaces();
@@ -1080,6 +1401,11 @@ async function loadFaces() {
 
     }
 
+
+    /*
+       If no local file exists,
+       try Supabase.
+    */
 
     await loadCloudFaces();
 
@@ -1117,6 +1443,7 @@ function makeLedPreview(face) {
             </span>
         `;
 
+
         return wrapper;
 
     }
@@ -1136,6 +1463,10 @@ function makeLedPreview(face) {
         Number(face.rows) ||
         32;
 
+
+    /*
+       2D matrix.
+    */
 
     if (
         Array.isArray(pixels) &&
@@ -1163,6 +1494,10 @@ function makeLedPreview(face) {
     }
 
     else {
+
+        /*
+           Flat array.
+        */
 
         for (
             let y = 0;
@@ -1234,26 +1569,6 @@ function makeLedPreview(face) {
                 "led-pixel";
 
 
-            pixel.style.width =
-                "100%";
-
-
-            pixel.style.height =
-                "100%";
-
-
-            pixel.style.minWidth =
-                "0";
-
-
-            pixel.style.minHeight =
-                "0";
-
-
-            pixel.style.aspectRatio =
-                "1 / 1";
-
-
             const value =
                 rows[y]?.[x];
 
@@ -1279,7 +1594,9 @@ function makeLedPreview(face) {
                     r + g + b;
 
 
-                if (brightness > 0) {
+                if (
+                    brightness > 0
+                ) {
 
                     pixel.classList.add(
                         "on"
@@ -1449,7 +1766,7 @@ function createFaceCard(
 
 
 /* =========================================================
-   RENDER FACES
+   RENDER
    ========================================================= */
 
 function renderFaces() {
@@ -1459,9 +1776,7 @@ function renderFaces() {
 
 
     if (!grid) {
-
         return;
-
     }
 
 
@@ -1477,6 +1792,7 @@ function renderFaces() {
                 Upload or load your faces.json.
             </div>
         `;
+
 
         return;
 
@@ -1496,9 +1812,6 @@ function renderFaces() {
         }
     );
 
-
-    autoSizeProtogenImages();
-
 }
 
 
@@ -1509,9 +1822,7 @@ function renderManualFaces() {
 
 
     if (!grid) {
-
         return;
-
     }
 
 
@@ -1526,6 +1837,7 @@ function renderManualFaces() {
                 No faces found.
             </div>
         `;
+
 
         return;
 
@@ -1544,9 +1856,6 @@ function renderManualFaces() {
 
         }
     );
-
-
-    autoSizeProtogenImages();
 
 }
 
@@ -1567,9 +1876,7 @@ function renderAllFaces() {
 function setCurrentFace(face) {
 
     if (!face) {
-
         return;
-
     }
 
 
@@ -1630,14 +1937,11 @@ function setCurrentFace(face) {
 
     }
 
-
-    autoSizeProtogenImages();
-
 }
 
 
 /* =========================================================
-   FACE MODAL
+   MODAL
    ========================================================= */
 
 function openFaceModal(face) {
@@ -1674,9 +1978,6 @@ function openFaceModal(face) {
     $("modal")?.classList.remove(
         "hidden"
     );
-
-
-    autoSizeProtogenImages();
 
 }
 
@@ -1720,9 +2021,7 @@ safeOn(
     () => {
 
         if (!currentFace) {
-
             return;
-
         }
 
 
@@ -2049,9 +2348,14 @@ async function uploadProject() {
         if (status) {
 
             status.textContent =
-                "Invalid JSON file.";
+                "Invalid faces.json.";
 
         }
+
+
+        console.error(
+            error
+        );
 
         return;
 
@@ -2090,22 +2394,104 @@ async function uploadProject() {
     }
 
 
-    /*
-       The actual Supabase table is intentionally
-       not guessed yet.
-    */
-
     if (status) {
 
         status.textContent =
-            "Cloud connection is configured, but the Supabase table still needs to be configured in app.js.";
+            "Uploading faces.json to Supabase...";
 
     }
 
 
-    console.warn(
-        "faces.json parsed successfully.",
-        data
+    let lastError =
+        null;
+
+
+    /*
+       IMPORTANT:
+
+       protogen_project is tried FIRST
+       because that is the table shown
+       in your Supabase screenshot.
+    */
+
+    for (
+        const table
+        of CLOUD_TABLES
+    ) {
+
+        try {
+
+            console.log(
+                "Uploading to:",
+                table
+            );
+
+
+            await uploadToCloudTable(
+                table,
+                data
+            );
+
+
+            if (status) {
+
+                status.textContent =
+                    `Upload complete — saved to ${table}.`;
+
+            }
+
+
+            console.log(
+                "Uploaded faces.json to:",
+                table
+            );
+
+
+            /*
+               Immediately show the uploaded
+               project in the interface.
+            */
+
+            processFaceData(
+                data
+            );
+
+
+            return;
+
+        }
+
+        catch (error) {
+
+            lastError =
+                error;
+
+
+            console.warn(
+                `Upload to ${table} failed:`,
+                error.message
+            );
+
+        }
+
+    }
+
+
+    if (status) {
+
+        status.textContent =
+            "Supabase upload failed: " +
+            (
+                lastError?.message ||
+                "Unknown error"
+            );
+
+    }
+
+
+    console.error(
+        "Supabase upload failed:",
+        lastError
     );
 
 }
@@ -2144,80 +2530,61 @@ safeOn(
    START
    ========================================================= */
 
-function startProtogenControl() {
+installPreviewSizing();
 
-    installPreviewSizing();
-
-    setConnectionState(
-        "viewing"
-    );
-
-    showPage(
-        "home"
-    );
-
-    loadFaces();
-
-    autoSizeProtogenImages();
+autoSizeProtogenImages();
 
 
-    /*
-       Watch for faces being added dynamically.
-    */
+setConnectionState(
+    "viewing"
+);
 
-    const previewObserver =
-        new MutationObserver(
-            mutations => {
 
-                for (
-                    const mutation of mutations
+showPage(
+    "home"
+);
+
+
+loadFaces();
+
+
+/* =========================================================
+   WATCH FOR NEW FACE ELEMENTS
+   ========================================================= */
+
+const previewObserver =
+    new MutationObserver(
+        mutations => {
+
+            for (
+                const mutation
+                of mutations
+            ) {
+
+                if (
+                    mutation.addedNodes.length
                 ) {
 
-                    if (
-                        mutation.addedNodes.length
-                    ) {
+                    autoSizeProtogenImages();
 
-                        autoSizeProtogenImages();
-
-                        break;
-
-                    }
+                    break;
 
                 }
 
             }
-        );
 
-
-    if (document.body) {
-
-        previewObserver.observe(
-            document.body,
-            {
-                childList: true,
-                subtree: true
-            }
-        );
-
-    }
-
-}
-
-
-if (
-    document.readyState ===
-    "loading"
-) {
-
-    document.addEventListener(
-        "DOMContentLoaded",
-        startProtogenControl
+        }
     );
 
-}
 
-else {
+if (document.body) {
 
-    startProtogenControl();
+    previewObserver.observe(
+        document.body,
+        {
+            childList: true,
+            subtree: true
+        }
+    );
 
 }
